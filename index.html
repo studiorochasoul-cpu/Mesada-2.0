@@ -9,6 +9,45 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Mesada 2.0">
     <title>Mesada 2.0 - Misael & Gabriel</title>
+
+    <!-- Manifest embutido imediatamente para o Chrome Android reconhecer o App -->
+    <link id="pwa-manifest" rel="manifest" href="">
+    <script>
+        (function() {
+            try {
+                const c = document.createElement('canvas');
+                c.width = 512; c.height = 512;
+                const ctx = c.getContext('2d');
+                const g = ctx.createLinearGradient(0, 0, 512, 512);
+                g.addColorStop(0, '#3b82f6'); g.addColorStop(1, '#1e1b4b');
+                ctx.fillStyle = g;
+                ctx.fillRect(0, 0, 512, 512);
+                ctx.fillStyle = '#f59e0b';
+                ctx.beginPath(); ctx.arc(256, 256, 160, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 180px sans-serif';
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText('★', 256, 268);
+                const iconPng = c.toDataURL('image/png');
+
+                const manifestObj = {
+                    name: "Mesada 2.0 - Misael & Gabriel",
+                    short_name: "Mesada 2.0",
+                    start_url: window.location.pathname || "./",
+                    scope: "./",
+                    display: "standalone",
+                    background_color: "#f1f5f9",
+                    theme_color: "#0f172a",
+                    icons: [
+                        { src: iconPng, sizes: "192x192", type: "image/png", purpose: "any" },
+                        { src: iconPng, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+                    ]
+                };
+                const encodedManifest = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
+                document.getElementById('pwa-manifest').setAttribute('href', encodedManifest);
+            } catch (e) {}
+        })();
+    </script>
     
     <!-- Tailwind CSS para estilização responsiva e moderna -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -30,7 +69,6 @@
             user-select: none;
         }
         
-        /* Animações suaves */
         .fade-in {
             animation: fadeIn 0.25s ease-in-out;
         }
@@ -39,7 +77,6 @@
             to { opacity: 1; transform: translateY(0); }
         }
 
-        /* Estilo customizado para inputs de data */
         input[type="date"]::-webkit-calendar-picker-indicator {
             filter: invert(0.4);
         }
@@ -118,6 +155,17 @@
                 </button>
             </div>
         </div>
+
+        <!-- Barra de Confirmação do Banco de Dados Local -->
+        <div class="bg-slate-800/90 border-t border-slate-700/80 px-4 py-1.5">
+            <div class="max-w-lg mx-auto flex items-center justify-between text-[11px]">
+                <span class="flex items-center gap-1.5 text-emerald-400 font-semibold">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    Banco de Dados Local Ativo
+                </span>
+                <span id="db-status-counter" class="text-slate-300 font-medium">0 dias gravados no mês</span>
+            </div>
+        </div>
     </header>
 
     <!-- Conteúdo Principal -->
@@ -160,7 +208,7 @@
             </div>
         </div>
 
-        <!-- Seletor de Data (Sem o botão Aprovado) -->
+        <!-- Seletor de Data -->
         <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80 flex items-center justify-between gap-2">
             <button onclick="changeDate(-1)" class="p-2.5 bg-slate-100 hover:bg-slate-200 rounded-xl text-slate-600 active:scale-95 transition">
                 <i data-lucide="chevron-left" class="w-5 h-5"></i>
@@ -263,7 +311,7 @@
     <!-- Toast de Notificação (Confirmação de Gravação) -->
     <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-4 py-2.5 rounded-full text-xs font-bold shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 z-50 flex items-center gap-2 border border-slate-700 whitespace-nowrap">
         <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span id="toast-msg">Salvo no aparelho!</span>
+        <span id="toast-msg">Gravado no banco de dados!</span>
     </div>
 
     <!-- MODAL: Fechamento / Estimativa do Mês -->
@@ -405,7 +453,8 @@
             <div class="space-y-3 text-xs text-slate-600 leading-relaxed">
                 <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/70">
                     <p class="font-bold text-slate-800 mb-1">📱 No Android (Chrome):</p>
-                    <p>Toque nos <strong>3 pontinhos (⋮)</strong> no canto superior direito do navegador e selecione <strong>"Instalar aplicativo"</strong> ou <strong>"Adicionar à tela inicial"</strong>.</p>
+                    <p>1. Toque nos <strong>3 pontinhos (⋮)</strong> no canto superior direito do Chrome.</p>
+                    <p class="mt-1">2. Toque em <strong>"Adicionar à tela inicial"</strong> (ou <em>"Instalar aplicativo"</em>) e confirme em <strong>Adicionar</strong>.</p>
                 </div>
                 <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/70">
                     <p class="font-bold text-slate-800 mb-1">🍎 No iPhone (Safari):</p>
@@ -427,7 +476,6 @@
         const PENALTY_1_VALUE = 5.00;
         const PENALTY_2_VALUE = 10.00;
 
-        // 7 Tarefas diárias (removido o item geral de horário, pois agora é individual por tarefa)
         const TASKS_CONFIG = {
             misael: [
                 { id: 't1', label: 'Fez o devocional?' },
@@ -435,7 +483,7 @@
                 { id: 't3', label: 'Cooperou com a casa?' },
                 { id: 't4', label: 'Fez a atividade de casa?' },
                 { id: 't5', label: 'Estudou para a prova?' },
-                { id: 't6', label: 'Levou o lixo?' }, // Específico do Misael
+                { id: 't6', label: 'Levou o lixo?' },
                 { id: 't7', label: 'Tomou banho?' }
             ],
             gabriel: [
@@ -444,112 +492,74 @@
                 { id: 't3', label: 'Cooperou com a casa?' },
                 { id: 't4', label: 'Fez a atividade de casa?' },
                 { id: 't5', label: 'Estudou para a prova?' },
-        // Gera o Manifest com ícone PNG 512x512 (exigido pelo Android/Chrome) e Service Worker offline
-        function registerOfflineServiceWorker() {
-            const canvas = document.createElement('canvas');
-            canvas.width = 512;
-            canvas.height = 512;
-            const ctx = canvas.getContext('2d');
+                { id: 't6', label: 'Levou pipoca na rua?' },
+                { id: 't7', label: 'Tomou banho?' }
+            ]
+        };
 
-            // Fundo 3D azul escuro
-            const bgGrad = ctx.createLinearGradient(0, 0, 512, 512);
-            bgGrad.addColorStop(0, '#3b82f6');
-            bgGrad.addColorStop(1, '#1e1b4b');
-            ctx.fillStyle = bgGrad;
-            ctx.beginPath();
-            ctx.roundRect(0, 0, 512, 512, 110);
-            ctx.fill();
+        let currentChild = 'misael';
+        let currentDate = getTodayString();
+        let db = loadDatabase();
+        let deferredInstallPrompt = null;
 
-            // Sombra da moeda
-            ctx.fillStyle = '#78350f';
-            ctx.beginPath();
-            ctx.arc(256, 276, 150, 0, Math.PI * 2);
-            ctx.fill();
+        // ==========================================
+        // 2. INICIALIZAÇÃO DO PWA (OFFLINE E INSTALAÇÃO)
+        // ==========================================
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            const banner = document.getElementById('install-banner');
+            if (banner) banner.classList.remove('hidden');
+        });
 
-            // Face dourada 3D
-            const coinGrad = ctx.createLinearGradient(100, 100, 412, 412);
-            coinGrad.addColorStop(0, '#fef08a');
-            coinGrad.addColorStop(0.5, '#f59e0b');
-            coinGrad.addColorStop(1, '#b45309');
-            ctx.fillStyle = coinGrad;
-            ctx.beginPath();
-            ctx.arc(256, 248, 148, 0, Math.PI * 2);
-            ctx.fill();
+        window.addEventListener('appinstalled', () => {
+            deferredInstallPrompt = null;
+            const banner = document.getElementById('install-banner');
+            if (banner) banner.classList.add('hidden');
+            showToast('Mesada 2.0 instalado com sucesso!');
+        });
 
-            // Estrela central
-            ctx.fillStyle = '#fffbeb';
-            ctx.beginPath();
-            for (let i = 0; i < 5; i++) {
-                const outerAngle = (i * 72 - 90) * Math.PI / 180;
-                const innerAngle = (i * 72 - 54) * Math.PI / 180;
-                const ox = 256 + Math.cos(outerAngle) * 85;
-                const oy = 248 + Math.sin(outerAngle) * 85;
-                const ix = 256 + Math.cos(innerAngle) * 38;
-                const iy = 248 + Math.sin(innerAngle) * 38;
-                if (i === 0) ctx.moveTo(ox, oy);
-                else ctx.lineTo(ox, oy);
-                ctx.lineTo(ix, iy);
-            }
-            ctx.closePath();
-            ctx.fill();
-
-            const pngDataUrl = canvas.toDataURL('image/png');
-
-            const manifest = {
-                name: "Mesada 2.0 - Misael & Gabriel",
-                short_name: "Mesada 2.0",
-                start_url: window.location.href,
-                scope: "./",
-                display: "standalone",
-                background_color: "#f1f5f9",
-                theme_color: "#1e293b",
-                icons: [
-                    {
-                        src: pngDataUrl,
-                        sizes: "512x512",
-                        type: "image/png",
-                        purpose: "any"
-                    },
-                    {
-                        src: pngDataUrl,
-                        sizes: "192x192",
-                        type: "image/png",
-                        purpose: "maskable"
+        function triggerInstall() {
+            if (deferredInstallPrompt) {
+                deferredInstallPrompt.prompt();
+                deferredInstallPrompt.userChoice.then((choice) => {
+                    if (choice.outcome === 'accepted') {
+                        dismissInstallBanner();
                     }
-                ]
-            };
-            const manifestBlob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
-            const manifestURL = URL.createObjectURL(manifestBlob);
-            const link = document.createElement('link');
-            link.rel = 'manifest';
-            link.href = manifestURL;
-            document.head.appendChild(link);
+                    deferredInstallPrompt = null;
+                });
+            } else {
+                document.getElementById('install-modal').classList.remove('hidden');
+            }
+        }
 
-            // Service Worker embutido para cache offline
+        function dismissInstallBanner() {
+            const banner = document.getElementById('install-banner');
+            if (banner) banner.classList.add('hidden');
+        }
+
+        window.onload = function() {
+            if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+                dismissInstallBanner();
+            }
+
+            // Solicita ao Android que nunca apague os dados salvos do app automaticamente
+            if (navigator.storage && navigator.storage.persist) {
+                navigator.storage.persist().catch(() => {});
+            }
+
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+            document.getElementById('date-picker').value = currentDate;
+            loadDayData();
+            registerOfflineServiceWorker();
+        };
+
+        function registerOfflineServiceWorker() {
             if ('serviceWorker' in navigator) {
-                const swCode = `
-                    const CACHE_NAME = 'mesada-2-0-v2';
-                    self.addEventListener('install', (e) => {
-                        self.skipWaiting();
-                    });
-                    self.addEventListener('fetch', (e) => {
-                        e.respondWith(
-                            caches.match(e.request).then((res) => {
-                                return res || fetch(e.request).then((response) => {
-                                    return caches.open(CACHE_NAME).then((cache) => {
-                                        if(e.request.url.startsWith('http')) {
-                                            cache.put(e.request, response.clone());
-                                        }
-                                        return response;
-                                    });
-                                }).catch(() => caches.match('./'));
-                            })
-                        );
-                    });
-                `;
-                const swBlob = new Blob([swCode], {type: 'application/javascript'});
-                const swUrl = URL.createObjectURL(swBlob);
-                navigator.serviceWorker.register(swUrl).catch(() => {});
+                // Tenta registrar sw.js se existir no repositório GitHub (habilita ícone PWA nativo no Chrome)
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
             }
         }
 
@@ -568,21 +578,36 @@
         function saveDatabase() {
             try {
                 localStorage.setItem('mesada_kids_db_v1', JSON.stringify(db));
+                updateDbStatusCounter();
                 showToast('Gravado no banco de dados!');
             } catch (e) {
                 console.error('Erro ao salvar', e);
             }
         }
 
+        function updateDbStatusCounter() {
+            const el = document.getElementById('db-status-counter');
+            if (!el) return;
+            const yearMonth = currentDate.substring(0, 7);
+            const records = db[currentChild] || {};
+            const savedDays = Object.keys(records).filter(d => {
+                if (!d.startsWith(yearMonth)) return false;
+                const r = records[d];
+                return Object.keys(r.tasks || {}).length > 0 || r.pen1 || r.pen2 || (r.notes && r.notes.trim() !== '');
+            }).length;
+            const childName = currentChild === 'misael' ? 'Misael' : 'Gabriel';
+            el.textContent = `${childName}: ${savedDays} ${savedDays === 1 ? 'dia gravado' : 'dias gravados'} no mês`;
+        }
+
         function getDayRecord(child, dateStr) {
             if (!db[child]) db[child] = {};
             if (!db[child][dateStr]) {
                 db[child][dateStr] = {
-                    tasks: {}, // Ex: { t1: true, t2: false }
-                    onTime: {}, // Ex: { t1: true, t2: false } -> Se fez no horário pedido
-                    pen1: false, // Teimosia (-5)
-                    pen2: false, // Mentira (-10)
-                    paid: false, // Indica se este dia já foi pago no fechamento do mês
+                    tasks: {},
+                    onTime: {},
+                    pen1: false,
+                    pen2: false,
+                    paid: false,
                     notes: ''
                 };
             }
@@ -597,12 +622,11 @@
         // ==========================================
         function calculateDayTotalForChild(childKey, record) {
             const validTaskIds = TASKS_CONFIG[childKey].map(t => t.id);
-            const fullTaskValue = DAILY_MAX_VALUE / validTaskIds.length; // R$ 2,00 / 7 = ~0,285714
+            const fullTaskValue = DAILY_MAX_VALUE / validTaskIds.length;
             
             let total = 0;
             validTaskIds.forEach(id => {
                 if (record.tasks[id] === true) {
-                    // Fez no horário = 100% do valor | Fez enrolando = 50% do valor
                     if (record.onTime && record.onTime[id] === true) {
                         total += fullTaskValue;
                     } else {
@@ -614,7 +638,6 @@
             if (record.pen1 === true) total -= PENALTY_1_VALUE;
             if (record.pen2 === true) total -= PENALTY_2_VALUE;
 
-            // Arredonda para 2 casas decimais (ex: 7 tarefas no horário = exatos R$ 2,00)
             return Math.round(total * 100) / 100;
         }
 
@@ -623,7 +646,6 @@
         }
 
         function calculateMonthTotal(child, yearMonthPrefix, onlyUnpaid = true) {
-            // yearMonthPrefix ex: "2026-11"
             let monthSum = 0;
             const records = db[child] || {};
             for (const dateKey in records) {
@@ -633,7 +655,6 @@
                     monthSum += calculateDayTotalForChild(child, rec);
                 }
             }
-            // Não deixa o saldo mensal final ficar negativo
             return Math.max(0, Math.round(monthSum * 100) / 100);
         }
 
@@ -665,10 +686,13 @@
         }
 
         function loadDayData() {
-            currentDate = document.getElementById('date-picker').value || getTodayString();
+            const picker = document.getElementById('date-picker');
+            if (!picker.value) {
+                picker.value = getTodayString();
+            }
+            currentDate = picker.value;
             const record = getDayRecord(currentChild, currentDate);
 
-            // 1. Renderizar Tarefas Positivas
             const container = document.getElementById('tasks-container');
             container.innerHTML = '';
             
@@ -677,7 +701,7 @@
             const halfTaskVal = fullTaskVal * 0.5;
 
             tasks.forEach(task => {
-                const status = record.tasks[task.id]; // true (SIM), false (NÃO), undefined (não marcado)
+                const status = record.tasks[task.id];
                 const isOnTime = record.onTime ? record.onTime[task.id] : undefined;
                 
                 const simActive = status === true 
@@ -688,7 +712,6 @@
                     ? 'bg-slate-600 border-slate-600 text-white shadow-sm' 
                     : 'bg-white border-slate-200 text-slate-400 hover:border-slate-300';
 
-                // Sub-painel de pontualidade (aparece quando marca "S") - Layout compacto para não estourar a tela
                 let onTimeHtml = '';
                 if (status === true) {
                     const timeSimActive = isOnTime === true
@@ -740,14 +763,11 @@
                 container.appendChild(row);
             });
 
-            // 2. Atualizar Penalidades
             updatePenaltyButtons('pen1', record.pen1);
             updatePenaltyButtons('pen2', record.pen2);
 
-            // 3. Atualizar Anotações
             document.getElementById('daily-notes').value = record.notes || '';
 
-            // 4. Atualizar Totais Financeiros
             updateTotalsUI();
         }
 
@@ -768,7 +788,7 @@
             const record = getDayRecord(currentChild, currentDate);
             const dayTotal = calculateDayTotal(record);
             
-            const yearMonth = currentDate.substring(0, 7); // "YYYY-MM"
+            const yearMonth = currentDate.substring(0, 7);
             const monthTotal = calculateMonthTotal(currentChild, yearMonth);
 
             const dailyEl = document.getElementById('daily-total');
@@ -777,9 +797,9 @@
 
             document.getElementById('monthly-total').textContent = formatBRL(monthTotal);
             
-            // Barra de progresso até R$ 60,00
             const pct = Math.min(100, Math.max(0, (monthTotal / MONTHLY_GOAL_VALUE) * 100));
             document.getElementById('monthly-progress').style.width = `${pct}%`;
+            updateDbStatusCounter();
         }
 
         // ==========================================
@@ -787,7 +807,6 @@
         // ==========================================
         function setTask(taskId, value) {
             const record = getDayRecord(currentChild, currentDate);
-            // Se clicar no mesmo botão já ativo, desmarca
             if (record.tasks[taskId] === value) {
                 delete record.tasks[taskId];
                 if (record.onTime) delete record.onTime[taskId];
@@ -796,7 +815,6 @@
                 if (value === false && record.onTime) {
                     delete record.onTime[taskId];
                 } else if (value === true) {
-                    // Ao marcar SIM, já deixa marcado que fez no horário (100%) por padrão
                     if (!record.onTime) record.onTime = {};
                     record.onTime[taskId] = true;
                 }
@@ -876,7 +894,6 @@
                 const unpaidTotal = calculateMonthTotal(childKey, yearMonth, true);
                 const daysCount = unpaidDates.length;
 
-                // Projeção simples para 30 dias baseada na média dos dias lançados
                 const avgPerDay = daysCount > 0 ? (unpaidTotal / daysCount) : 0;
                 const projected30 = Math.min(MONTHLY_GOAL_VALUE, Math.round(avgPerDay * 30 * 100) / 100);
 
@@ -889,12 +906,11 @@
             const gabrielTotal = calculateMonthTotal('gabriel', yearMonth, true);
             document.getElementById('close-grand-total').textContent = formatBRL(misaelTotal + gabrielTotal);
 
-            // Reseta botão de confirmação em 2 passos (evita cliques acidentais sem usar confirm())
             payoutConfirmStep = false;
             const btn = document.getElementById('btn-confirm-payout');
             btn.className = "w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm rounded-2xl shadow flex items-center justify-center gap-2 transition active:scale-98";
             btn.innerHTML = `<i data-lucide="banknote" class="w-5 h-5"></i><span>Efetuar Pagamento e Fechar Mês</span>`;
-            lucide.createIcons();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
 
             document.getElementById('closing-modal').classList.remove('hidden');
         }
@@ -914,11 +930,10 @@
                 const btn = document.getElementById('btn-confirm-payout');
                 btn.className = "w-full py-3.5 px-4 bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-sm rounded-2xl shadow flex items-center justify-center gap-2 transition active:scale-98";
                 btn.innerHTML = `<i data-lucide="alert-circle" class="w-5 h-5"></i><span>Toque novamente para confirmar o pagamento</span>`;
-                lucide.createIcons();
+                if (typeof lucide !== 'undefined') lucide.createIcons();
                 return;
             }
 
-            // Marca todos os dias do mês selecionado como pagos
             ['misael', 'gabriel'].forEach(childKey => {
                 const records = db[childKey] || {};
                 for (const dateKey in records) {
@@ -955,7 +970,6 @@
                     const total = calculateDayTotal(rec);
                     const [y, m, d] = dateKey.split('-');
                     
-                    // Conta quantos "SIM" teve no dia (das 7 tarefas atuais)
                     const validIds = TASKS_CONFIG[currentChild].map(t => t.id);
                     const simCount = validIds.filter(id => rec.tasks[id] === true).length;
                     const onTimeCount = validIds.filter(id => rec.tasks[id] === true && rec.onTime && rec.onTime[id] === true).length;
@@ -1001,7 +1015,6 @@
 
         function exportData() {
             const jsonStr = JSON.stringify(db);
-            // Codifica em Base64 seguro para texto
             const encoded = btoa(unescape(encodeURIComponent(jsonStr)));
             
             const tempInput = document.createElement('textarea');
@@ -1024,7 +1037,6 @@
                 const decoded = decodeURIComponent(escape(atob(raw)));
                 const parsed = JSON.parse(decoded);
                 if (parsed && (parsed.misael || parsed.gabriel)) {
-                    // Mescla os dados recebidos com os atuais sem apagar dias diferentes
                     db.misael = { ...db.misael, ...(parsed.misael || {}) };
                     db.gabriel = { ...db.gabriel, ...(parsed.gabriel || {}) };
                     saveDatabase();
@@ -1066,7 +1078,6 @@
             const brDate = `${d}/${m}/${y}`;
             const yearMonth = currentDate.substring(0, 7);
 
-            // Cabeçalho do PDF
             doc.setFillColor(30, 41, 59);
             doc.rect(0, 0, 210, 26, 'F');
             doc.setTextColor(255, 255, 255);
@@ -1091,12 +1102,10 @@
                 const x = child.x;
                 let curY = 35;
 
-                // Moldura do cartão do filho
                 doc.setDrawColor(203, 213, 225);
                 doc.setLineWidth(0.4);
                 doc.roundedRect(x, curY, 90, 195, 3, 3, 'S');
 
-                // Barra de título do filho
                 doc.setFillColor(...child.color);
                 doc.roundedRect(x, curY, 90, 11, 3, 3, 'F');
                 doc.setTextColor(255, 255, 255);
@@ -1125,19 +1134,15 @@
                     const done = rec.tasks[t.id];
                     const onTime = rec.onTime && rec.onTime[t.id];
                     let statusTxt = '[ - ] Nao marcado';
-                    doc.setTextColor(100, 116, 139);
 
                     if (done === true) {
                         if (onTime) {
                             statusTxt = '[SIM] No horario (100%)';
-                            doc.setTextColor(22, 101, 52);
                         } else {
                             statusTxt = '[SIM] Enrolou (50%)';
-                            doc.setTextColor(180, 83, 9);
                         }
                     } else if (done === false) {
                         statusTxt = '[NAO] R$ 0,00';
-                        doc.setTextColor(185, 28, 28);
                     }
 
                     doc.setFont('helvetica', 'bold');
@@ -1153,7 +1158,6 @@
                     curY += 6.5;
                 });
 
-                // Penalidades
                 curY += 2;
                 doc.setFillColor(254, 242, 242);
                 doc.rect(x + 2, curY - 4, 86, 6, 'F');
@@ -1168,7 +1172,6 @@
                 curY += 5.5;
                 doc.text(`• Falou mentira: ${rec.pen2 ? 'SIM (-R$ 10,00)' : 'NAO'}`, x + 4, curY);
 
-                // Anotações
                 curY += 8;
                 doc.setFont('helvetica', 'bold');
                 doc.text('Anotacoes:', x + 4, curY);
@@ -1178,7 +1181,6 @@
                 const splitNotes = doc.splitTextToSize(noteText, 82);
                 doc.text(splitNotes.slice(0, 3), x + 4, curY);
 
-                // Resumo Financeiro no rodapé do card
                 const boxY = 204;
                 doc.setFillColor(248, 250, 252);
                 doc.roundedRect(x + 3, boxY, 84, 22, 2, 2, 'F');
@@ -1191,7 +1193,6 @@
                 doc.text(`Acumulado no mes: ${formatBRL(monthTotal)}`, x + 6, boxY + 16);
             });
 
-            // Rodapé geral
             doc.setFontSize(8);
             doc.setTextColor(148, 163, 184);
             doc.text('Documento de backup gerado automaticamente pelo aplicativo Mesada 2.0.', 105, 242, { align: 'center' });
@@ -1202,3 +1203,4 @@
     </script>
 </body>
 </html>
+```
