@@ -4,50 +4,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#1e293b">
+    <meta name="theme-color" content="#0f172a">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Mesada 2.0">
     <title>Mesada 2.0 - Misael & Gabriel</title>
 
-    <!-- Manifest embutido imediatamente para o Chrome Android reconhecer o App -->
-    <link id="pwa-manifest" rel="manifest" href="">
-    <script>
-        (function() {
-            try {
-                const c = document.createElement('canvas');
-                c.width = 512; c.height = 512;
-                const ctx = c.getContext('2d');
-                const g = ctx.createLinearGradient(0, 0, 512, 512);
-                g.addColorStop(0, '#3b82f6'); g.addColorStop(1, '#1e1b4b');
-                ctx.fillStyle = g;
-                ctx.fillRect(0, 0, 512, 512);
-                ctx.fillStyle = '#f59e0b';
-                ctx.beginPath(); ctx.arc(256, 256, 160, 0, Math.PI * 2); ctx.fill();
-                ctx.fillStyle = '#ffffff';
-                ctx.font = 'bold 180px sans-serif';
-                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                ctx.fillText('★', 256, 268);
-                const iconPng = c.toDataURL('image/png');
-
-                const manifestObj = {
-                    name: "Mesada 2.0 - Misael & Gabriel",
-                    short_name: "Mesada 2.0",
-                    start_url: window.location.pathname || "./",
-                    scope: "./",
-                    display: "standalone",
-                    background_color: "#f1f5f9",
-                    theme_color: "#0f172a",
-                    icons: [
-                        { src: iconPng, sizes: "192x192", type: "image/png", purpose: "any" },
-                        { src: iconPng, sizes: "512x512", type: "image/png", purpose: "any maskable" }
-                    ]
-                };
-                const encodedManifest = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
-                document.getElementById('pwa-manifest').setAttribute('href', encodedManifest);
-            } catch (e) {}
-        })();
-    </script>
+    <!-- Manifest físico para o Chrome Android liberar a instalação nativa -->
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%231e3a8a'/%3E%3Ccircle cx='50' cy='50' r='32' fill='%23f59e0b'/%3E%3Cpolygon points='50,26 57,41 73,43 61,54 64,70 50,62 36,70 39,54 27,43 43,41' fill='%23ffffff'/%3E%3C/svg%3E">
     
     <!-- Tailwind CSS para estilização responsiva e moderna -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -334,7 +299,6 @@
 
             <!-- Cards Comparativos Misael e Gabriel -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <!-- Misael -->
                 <div class="p-3.5 rounded-2xl bg-blue-50 border border-blue-200/80 space-y-1.5">
                     <div class="flex items-center justify-between">
                         <span class="font-extrabold text-xs text-blue-800">★ MISAEL ★</span>
@@ -345,7 +309,6 @@
                     <p id="close-misael-est" class="text-[11px] text-slate-600 pt-1 border-t border-blue-200/60">Projeção 30 dias: <strong>R$ 0,00</strong></p>
                 </div>
 
-                <!-- Gabriel -->
                 <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200/80 space-y-1.5">
                     <div class="flex items-center justify-between">
                         <span class="font-extrabold text-xs text-emerald-800">★ GABRIEL ★</span>
@@ -392,9 +355,7 @@
                 </button>
             </div>
             
-            <div id="history-list" class="p-4 overflow-y-auto space-y-2.5 flex-1">
-                <!-- Preenchido via JS -->
-            </div>
+            <div id="history-list" class="p-4 overflow-y-auto space-y-2.5 flex-1"></div>
 
             <div class="p-4 border-t border-slate-100 bg-slate-50 rounded-b-3xl flex justify-between items-center">
                 <span class="text-xs font-bold text-slate-500 uppercase">Total a Pagar no Mês:</span>
@@ -453,8 +414,8 @@
             <div class="space-y-3 text-xs text-slate-600 leading-relaxed">
                 <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/70">
                     <p class="font-bold text-slate-800 mb-1">📱 No Android (Chrome):</p>
-                    <p>1. Toque nos <strong>3 pontinhos (⋮)</strong> no canto superior direito do Chrome.</p>
-                    <p class="mt-1">2. Toque em <strong>"Adicionar à tela inicial"</strong> (ou <em>"Instalar aplicativo"</em>) e confirme em <strong>Adicionar</strong>.</p>
+                    <p>1. Certifique-se de ter adicionado os arquivos <strong>manifest.json</strong> e <strong>sw.js</strong> no seu GitHub.</p>
+                    <p class="mt-1">2. Toque nos <strong>3 pontinhos (⋮)</strong> no canto superior direito do Chrome e toque em <strong>"Instalar aplicativo"</strong> ou <strong>"Criar atalho"</strong>.</p>
                 </div>
                 <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/70">
                     <p class="font-bold text-slate-800 mb-1">🍎 No iPhone (Safari):</p>
@@ -543,7 +504,6 @@
                 dismissInstallBanner();
             }
 
-            // Solicita ao Android que nunca apague os dados salvos do app automaticamente
             if (navigator.storage && navigator.storage.persist) {
                 navigator.storage.persist().catch(() => {});
             }
@@ -553,15 +513,11 @@
             }
             document.getElementById('date-picker').value = currentDate;
             loadDayData();
-            registerOfflineServiceWorker();
-        };
 
-        function registerOfflineServiceWorker() {
             if ('serviceWorker' in navigator) {
-                // Tenta registrar sw.js se existir no repositório GitHub (habilita ícone PWA nativo no Chrome)
                 navigator.serviceWorker.register('./sw.js').catch(() => {});
             }
-        }
+        };
 
         // ==========================================
         // 3. BANCO DE DADOS LOCAL (LOCALSTORAGE)
