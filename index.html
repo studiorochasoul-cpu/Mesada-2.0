@@ -1,398 +1,1192 @@
+```html
 <!DOCTYPE html>
-<html lang="pt-PT" class="light">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Minha Agenda</title>
-    
-    <!-- PWA Setup -->
-    <meta name="theme-color" id="theme-color" content="#4f46e5">
-    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#1e293b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link id="pwa-manifest" rel="manifest">
+    <meta name="apple-mobile-web-app-title" content="Mesada 2.0">
+    <title>Mesada 2.0 - Misael & Gabriel</title>
     
-    <!-- Ícone de Calendário -->
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%234f46e5'/><rect x='22' y='30' width='56' height='50' rx='8' fill='white'/><path d='M22 42 h56 v10 h-56 z' fill='%234f46e5' opacity='0.2'/><rect x='35' y='20' width='6' height='18' rx='3' fill='white'/><rect x='59' y='20' width='6' height='18' rx='3' fill='white'/><circle cx='40' cy='62' r='4' fill='%234f46e5'/><circle cx='50' cy='62' r='4' fill='%234f46e5'/><circle cx='60' cy='62' r='4' fill='%234f46e5'/></svg>">
-
+    <!-- Tailwind CSS para estilização responsiva e moderna -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: { extend: { fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'] } } }
-        }
-    </script>
+    
+    <!-- Biblioteca para gerar PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <!-- Fonte Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Ícones Lucide -->
     <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
-        
-        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-        body { transition: background-color 0.3s, color 0.3s; background-color: #f8fafc; color: #1e293b; min-height: 100vh; overflow-x: hidden; }
-        .dark body { background-color: #020617; color: #f8fafc; }
-        
-        .calendar-container { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; background-color: #e2e8f0; width: 100%; border: 1px solid #e2e8f0; }
-        .dark .calendar-container { background-color: #1e293b; border-color: #1e293b; }
-
-        .day-cell { min-height: 64px; display: flex; flex-direction: column; align-items: center; padding: 6px 0; background-color: #fff; transition: all 0.2s; overflow: hidden; border-radius: 2px; }
-        .dark .day-cell { background-color: #0f172a; }
-
-        .header-cell { font-size: 8px; font-weight: 800; text-align: center; padding: 12px 0; text-transform: uppercase; background-color: #f8fafc; color: #64748b; }
-        .dark .header-cell { background-color: #020617; color: #475569; }
-        
-        .task-done { text-decoration: line-through; opacity: 0.4; }
-        .no-select { -webkit-touch-callout: none; user-select: none; }
-
-        .calendar-event-pill { font-size: 6px; font-weight: 800; padding: 1.5px 2px; border-radius: 3px; margin-top: 1px; width: 92%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; text-transform: uppercase; }
-        .shift-pill { background: #fffbeb; color: #92400e; border: 0.5px solid #fde68a; font-size: 5px; font-weight: 900; }
-        .dark .shift-pill { background: #451a03; color: #fde68a; border: 0.5px solid #92400e; }
-        
-        .type-btn { font-size: 10px; font-weight: 800; padding: 12px; border-radius: 16px; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); text-transform: uppercase; }
-        .type-btn.active { background-color: #4f46e5; color: white; box-shadow: 0 10px 20px rgba(79, 70, 229, 0.4); }
-        .type-btn.inactive { background-color: #f1f5f9; color: #64748b; }
-        .dark .type-btn.inactive { background-color: #1e293b; color: #94a3b8; }
-
-        .header-title-effect {
-            font-size: 1.25rem; font-weight: 900; font-style: italic;
-            background: linear-gradient(135deg, #ffffff 0%, #c7d2fe 25%, #ffffff 50%, #c7d2fe 75%, #ffffff 100%);
-            background-size: 400% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
-            animation: shimmer 12s infinite linear; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
-            letter-spacing: -0.01em;
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
         }
-        @keyframes shimmer { 0% { background-position: 100% 0%; } 100% { background-position: 0% 0%; } }
-
-        .color-dot { width: 28px; height: 28px; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.1); cursor: pointer; transition: transform 0.2s; }
-        .color-dot.selected { transform: scale(1.3); box-shadow: 0 0 0 2px #4f46e5; }
         
-        .spinner { width: 20px; height: 20px; border: 2px solid #f3f3f3; border-top: 2px solid #4f46e5; border-radius: 50%; animation: spin 1s linear infinite; }
+        /* Animações suaves */
+        .fade-in {
+            animation: fadeIn 0.25s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Estilo customizado para inputs de data */
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(0.4);
+        }
     </style>
-
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, onAuthStateChanged, signInWithCustomToken, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, collection, onSnapshot, addDoc, updateDoc, deleteDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-        const firebaseConfig = JSON.parse(__firebase_config);
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'minha-agenda-2026-vfinal';
-        const apiKey = ""; 
-
-        const COLOR_PALETTE = [
-            { bg: '#f1f5f9', text: '#475569', darkBg: '#1e293b', darkText: '#94a3b8' },
-            { bg: '#e0e7ff', text: '#4338ca', darkBg: '#312e81', darkText: '#c7d2fe' },
-            { bg: '#d1fae5', text: '#065f46', darkBg: '#064e3b', darkText: '#6ee7b7' },
-            { bg: '#fee2e2', text: '#991b1b', darkBg: '#7f1d1d', darkText: '#fca5a5' },
-            { bg: '#fef3c7', text: '#92400e', darkBg: '#78350f', darkText: '#fcd34d' },
-            { bg: '#f3e8ff', text: '#6b21a8', darkBg: '#581c87', darkText: '#d8b4fe' },
-            { bg: '#e0f2fe', text: '#0369a1', darkBg: '#0c4a6e', darkText: '#7dd3fc' },
-            { bg: '#fae8ff', text: '#86198f', darkBg: '#701a75', darkText: '#f0abfc' }
-        ];
-
-        // --- PLANO BÍBLICO COMPLETO 2026 (MARÇO A DEZEMBRO) ---
-        const BIBLE_PLAN = {
-            "03": { "02": "Deut. 8-10", "03": "Deut. 11-13", "04": "Deut. 14-17", "05": "Deut. 18-20", "06": "Deut. 21-23", "07": "Deut. 24-26", "08": "Deut. 27,28", "09": "Deut. 29-31", "10": "Deut. 32-34", "11": "Josué 1-4", "12": "Josué 5-7", "13": "Josué 8,9", "14": "Josué 10,11", "15": "Josué 12-14", "16": "Josué 15-17", "17": "Josué 18-20", "18": "Josué 21,22", "19": "Josué 23,24", "20": "Juízes 1-3", "21": "Juízes 4,5", "22": "Juízes 6-8", "23": "Juízes 9,10", "24": "Juízes 11,12", "25": "Juízes 13-16", "26": "Juízes 17,18", "27": "Juízes 19-21", "28": "Rute 1-4", "29": "1 Sam. 1-3", "30": "4-7", "31": "8-10" },
-            "04": { "01": "1 Sam. 11-13", "02": "14,15", "03": "16,17", "04": "18-20", "05": "21-24", "06": "25-27", "07": "28-31", "08": "2 Sam. 1-3", "09": "4-7", "10": "8-11", "11": "12,13", "12": "14,15", "13": "16,17", "14": "18,19", "15": "20-22", "16": "23,24", "17": "1 Reis 1", "18": "2,3", "19": "4-6", "20": "7", "21": "8", "22": "9,10", "23": "11,12", "24": "13,14", "25": "15,16", "26": "17-19", "27": "20-22", "28": "2 Reis 1,2", "29": "3,4", "30": "5-7" },
-            "10": { "01": "Zacarias 11-14", "02": "Malaquias 1-4", "03": "Mateus 1-4", "04": "5-7", "15": "Marcos 4,5", "31": "Lucas 19,20" },
-            "11": { "01": "Lucas 21,22", "15": "Atos 10,11", "30": "1 Coríntios 9-11" },
-            "12": { "01": "1 Coríntios 12-14", "15": "2 Timóteo 1-4", "31": "Apocalipse 20-22" }
-        };
-
-        window.state = {
-            user: null, tasks: [], selectedType: 'diaria', selectedColorIdx: 1,
-            settings: { customShiftName: 'PLANTÃO 2', disabledShiftDates: [] },
-            selectedDate: new Date(), currentViewDate: new Date(),
-            pressTimer: null, activeTaskId: null, aiLoading: false,
-            isDark: localStorage.getItem('darkMode') === 'true'
-        };
-
-        const getLocalDateStr = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
-        function isShiftDay(date) {
-            if (date.getMonth() !== 2 || date.getFullYear() !== 2026) return false;
-            const dStr = getLocalDateStr(date);
-            if (window.state.settings.disabledShiftDates.includes(dStr)) return false;
-            const ref = new Date(2026, 2, 1, 12, 0, 0);
-            const diff = Math.round((new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0).getTime() - ref.getTime()) / (1000*60*60*24));
-            return diff >= 0 && diff % 4 === 0;
-        }
-
-        window.toggleDarkMode = () => { window.state.isDark = !window.state.isDark; localStorage.setItem('darkMode', window.state.isDark); applyTheme(); };
-        function applyTheme() {
-            if (window.state.isDark) document.documentElement.classList.add('dark');
-            else document.documentElement.classList.remove('dark');
-            document.getElementById('theme-color').setAttribute('content', window.state.isDark ? '#020617' : '#4f46e5');
-            renderCalendar(); renderTasks();
-        }
-
-        onAuthStateChanged(auth, user => {
-            window.state.user = user;
-            if (user) {
-                document.getElementById('user-pic').src = user.photoURL || `https://ui-avatars.com/api/?name=%20&background=4f46e5&color=fff`;
-                startSync();
-                if ("Notification" in window) Notification.requestPermission();
-            } else {
-                signInAnonymously(auth);
-            }
-        });
-
-        function startSync() {
-            const uid = window.state.user.uid;
-            onSnapshot(collection(db, 'artifacts', appId, 'users', uid, 'tasks'), snap => {
-                window.state.tasks = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                // Executa Rollover e Injeção e depois desenha
-                handleRollover().then(() => {
-                    injectBibleTask();
-                    renderCalendar(); renderTasks();
-                });
-            });
-            onSnapshot(doc(db, 'artifacts', appId, 'users', uid, 'settings', 'global'), snap => {
-                if (snap.exists()) { window.state.settings = { ...window.state.settings, ...snap.data() }; renderCalendar(); renderTasks(); }
-            });
-        }
-
-        async function injectBibleTask() {
-            if (!window.state.user) return;
-            const dStr = getLocalDateStr(window.state.selectedDate);
-            const m = String(window.state.selectedDate.getMonth() + 1).padStart(2, '0');
-            const d = String(window.state.selectedDate.getDate()).padStart(2, '0');
-            const reading = BIBLE_PLAN[m]?.[d];
-
-            if (reading && window.state.selectedDate.getFullYear() === 2026 && (m > '03' || (m === '03' && d >= '02'))) {
-                const bId = `bible-${dStr}`;
-                const alreadyExists = window.state.tasks.some(t => t.id === bId || (t.date === dStr && t.isSystem));
-                if (!alreadyExists) {
-                    await setDoc(doc(db, 'artifacts', appId, 'users', window.state.user.uid, 'tasks', bId), {
-                        text: `Ler Bíblia: ${reading}`, type: 'diaria', completed: false, date: dStr, isSystem: true, createdAt: Date.now()
-                    });
-                }
-            }
-        }
-
-        async function handleRollover() {
-            if (!window.state.user) return;
-            const todayStr = getLocalDateStr(new Date());
-            const pending = window.state.tasks.filter(t => t.type === 'diaria' && !t.completed && t.date < todayStr);
-            for (const t of pending) {
-                await updateDoc(doc(db, 'artifacts', appId, 'users', window.state.user.uid, 'tasks', t.id), { date: todayStr });
-            }
-        }
-
-        window.addTask = async () => {
-            if (!window.state.user) return;
-            const input = document.getElementById('task-input');
-            const val = input.value.trim();
-            if (!val) return;
-            
-            const data = { 
-                text: val, type: window.state.selectedType, completed: false, 
-                date: getLocalDateStr(window.state.selectedDate), createdAt: Date.now() 
-            };
-            if (window.state.selectedType === 'mensal') data.colorIdx = window.state.selectedColorIdx;
-            
-            try {
-                await addDoc(collection(db, 'artifacts', appId, 'users', window.state.user.uid, 'tasks'), data);
-                input.value = '';
-            } catch (e) { console.error("Erro ao adicionar:", e); }
-        };
-
-        window.toggleTask = async (id) => {
-            const t = window.state.tasks.find(x => x.id === id);
-            if (t) await updateDoc(doc(db, 'artifacts', appId, 'users', window.state.user.uid, 'tasks', id), { completed: !t.completed });
-        };
-
-        window.callAI = async () => {
-            const promptText = document.getElementById('ai-prompt').value.trim();
-            if (!promptText || window.state.aiLoading || !window.state.user) return;
-            window.state.aiLoading = true;
-            document.getElementById('ai-btn-content').innerHTML = `<div class="spinner"></div>`;
-            const sys = `Assistente de agenda. Retorne JSON: { "events": [{ "text": string, "type": "diaria"|"mensal", "date": "YYYY-MM-DD", "colorIdx": number }] }.`;
-            try {
-                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
-                    method: 'POST', body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }], systemInstruction: { parts: [{ text: sys }] } })
-                });
-                const data = await res.json();
-                const jsonText = data.candidates?.[0]?.content?.parts?.[0]?.text.replace(/```json|```/g, '').trim();
-                const parsed = JSON.parse(jsonText);
-                if (parsed.events) {
-                    for (const ev of parsed.events) { await addDoc(collection(db, 'artifacts', appId, 'users', window.state.user.uid, 'tasks'), { ...ev, completed: false, createdAt: Date.now() }); }
-                    confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
-                    hideAIModal();
-                }
-            } catch (e) { console.error(e); } finally {
-                window.state.aiLoading = false;
-                document.getElementById('ai-btn-content').innerHTML = `<i data-lucide="sparkles"></i><span>Processar</span>`;
-                lucide.createIcons();
-            }
-        };
-
-        window.startPress = (id) => { window.state.pressTimer = setTimeout(() => { window.state.activeTaskId = id; document.getElementById('context-menu').classList.remove('hidden'); }, 800); };
-        window.cancelPress = () => clearTimeout(window.state.pressTimer);
-        window.hideContextMenu = () => document.getElementById('context-menu').classList.add('hidden');
-
-        window.deleteTaskFromMenu = async () => {
-            if (window.state.activeTaskId === 'system-shift') {
-                const newList = [...window.state.settings.disabledShiftDates, getLocalDateStr(window.state.selectedDate)];
-                await setDoc(doc(db, 'artifacts', appId, 'users', window.state.user.uid, 'settings', 'global'), { disabledShiftDates: newList }, { merge: true });
-            } else {
-                await deleteDoc(doc(db, 'artifacts', appId, 'users', window.state.user.uid, 'tasks', window.state.activeTaskId));
-            }
-            hideContextMenu();
-        };
-
-        window.editTaskFromMenu = async () => {
-            const task = window.state.tasks.find(t => t.id === window.state.activeTaskId);
-            const newName = prompt("Editar nome:", task?.text);
-            if (newName) await updateDoc(doc(db, 'artifacts', appId, 'users', window.state.user.uid, 'tasks', window.state.activeTaskId), { text: newName });
-            hideContextMenu();
-        };
-
-        function renderCalendar() {
-            const container = document.getElementById('calendar-days');
-            if (!container) return;
-            let html = '';
-            const y = window.state.currentViewDate.getFullYear(), m = window.state.currentViewDate.getMonth();
-            document.getElementById('month-display').innerText = new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(window.state.currentViewDate);
-            ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'].forEach(day => html += `<div class="header-cell">${day}</div>`);
-            const first = new Date(y, m, 1).getDay(), total = new Date(y, m + 1, 0).getDate();
-            for (let i = 0; i < first; i++) html += `<div class="day-cell bg-slate-50/50 dark:bg-slate-900/50 border-r border-b border-slate-100 dark:border-slate-800"></div>`;
-            for (let d = 1; d <= total; d++) {
-                const date = new Date(y, m, d), dStr = getLocalDateStr(date);
-                const isSel = getLocalDateStr(window.state.selectedDate) === dStr, isTod = getLocalDateStr(new Date()) === dStr;
-                const shift = isShiftDay(date), monthly = window.state.tasks.filter(t => t.date === dStr && t.type === 'mensal');
-                html += `<div onclick="selectDate(${y}, ${m}, ${d})" class="day-cell border-r border-b border-slate-100 dark:border-slate-800 relative ${isSel ? 'bg-indigo-50 dark:bg-indigo-900/30 ring-2 ring-inset ring-indigo-500 z-10' : ''}"><span class="text-[10px] mb-0.5 font-bold ${isTod ? 'bg-indigo-600 text-white w-5 h-5 flex items-center justify-center rounded-full shadow-sm' : 'text-slate-400 dark:text-slate-500'}">${d}</span>${shift ? `<div class="calendar-event-pill shift-pill italic">PLANTÃO 2</div>` : ''}${monthly.map(ev => { const c = COLOR_PALETTE[ev.colorIdx || 0]; return `<div class="calendar-event-pill" style="background: ${window.state.isDark ? c.darkBg : c.bg}; color: ${window.state.isDark ? c.darkText : c.text}; border: 0.5px solid ${window.state.isDark ? c.darkText : c.text}22">${ev.text}</div>`; }).join('')}</div>`;
-            }
-            container.innerHTML = html;
-        }
-
-        function renderTasks() {
-            const mList = document.getElementById('monthly-list'), dList = document.getElementById('daily-list');
-            if (!mList || !dList) return;
-            const dStr = getLocalDateStr(window.state.selectedDate);
-            const daily = window.state.tasks.filter(t => t.date === dStr && t.type === 'diaria');
-            const monthly = window.state.tasks.filter(t => t.date === dStr && t.type === 'mensal');
-            const shift = isShiftDay(window.state.selectedDate);
-            document.getElementById('task-counter').innerText = `${daily.filter(t => t.completed).length}/${daily.length}`;
-            document.getElementById('selected-date-title').innerText = window.state.selectedDate.toLocaleDateString('pt-PT', { day: '2-digit', month: 'long' });
-            
-            mList.innerHTML = shift ? `<div onmousedown="startPress('system-shift')" onmouseup="cancelPress()" ontouchstart="startPress('system-shift')" ontouchend="cancelPress()" class="p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 rounded-2xl flex items-center gap-2 font-bold uppercase text-[10px] shadow-sm cursor-pointer"><i data-lucide="activity" size="14"></i><span>${window.state.settings.customShiftName}</span></div>` : '';
-            monthly.forEach(m => { const c = COLOR_PALETTE[m.colorIdx || 0]; mList.innerHTML += `<div onmousedown="startPress('${m.id}')" onmouseup="cancelPress()" ontouchstart="startPress('${m.id}')" ontouchend="cancelPress()" class="p-4 border rounded-2xl flex items-center justify-between shadow-sm cursor-pointer" style="background-color: ${window.state.isDark ? c.darkBg : c.bg}; border-color: ${window.state.isDark ? c.darkText : c.text}33; color: ${window.state.isDark ? c.darkText : c.text}"><div class="flex items-center gap-2 font-bold uppercase text-[10px] tracking-wider"><i data-lucide="info" size="14"></i><span>${m.text}</span></div></div>`; });
-            
-            dList.innerHTML = '';
-            daily.sort((a,b) => (a.isSystem ? -1 : 1)).forEach(d => { 
-                dList.innerHTML += `<div onmousedown="startPress('${d.id}')" onmouseup="cancelPress()" ontouchstart="startPress('${d.id}')" ontouchend="cancelPress()" class="flex items-center gap-4 p-4 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl active:bg-indigo-50 dark:active:bg-indigo-900/20 shadow-sm cursor-pointer transition-all"><div onclick="event.stopPropagation(); toggleTask('${d.id}')" class="flex-shrink-0 p-1"><i data-lucide="${d.completed ? 'check-circle-2' : 'circle'}" class="${d.completed ? 'text-emerald-500' : 'text-slate-300 dark:text-slate-600'}" size="24"></i></div><div class="flex-1 overflow-hidden">${d.isSystem ? '<span class="text-indigo-600 dark:text-indigo-400 text-[8px] font-black uppercase block leading-none mb-1 tracking-widest">Bíblia</span>' : ''}<span class="text-[14px] truncate block ${d.completed ? 'task-done' : 'text-slate-700 dark:text-slate-200 font-bold'}">${d.text}</span></div></div>`; 
-            });
-            lucide.createIcons();
-        }
-
-        window.selectDate = (y, m, d) => { window.state.selectedDate = new Date(y, m, d, 12, 0, 0); injectBibleTask(); renderCalendar(); renderTasks(); };
-        window.changeMonth = (off) => { window.state.currentViewDate.setMonth(window.state.currentViewDate.getMonth() + off); renderCalendar(); };
-        window.setTaskType = (t) => { 
-            window.state.selectedType = t; 
-            document.getElementById('btn-diaria').className = `type-btn ${t === 'diaria' ? 'active' : 'inactive'} flex-1`; 
-            document.getElementById('btn-mensal').className = `type-btn ${t === 'mensal' ? 'active' : 'inactive'} flex-1`; 
-            document.getElementById('color-picker-container').style.display = t === 'mensal' ? 'flex' : 'none'; 
-        };
-        window.selectColor = (idx) => { window.state.selectedColorIdx = idx; document.getElementById('color-dots').innerHTML = COLOR_PALETTE.map((c, i) => `<div class="color-dot ${window.state.selectedColorIdx === i ? 'selected' : ''}" style="background-color: ${c.bg}; border: 1px solid ${c.text}44" onclick="selectColor(${i})"></div>`).join(''); };
-        window.showAIModal = () => document.getElementById('ai-modal').classList.remove('hidden');
-        window.hideAIModal = () => document.getElementById('ai-modal').classList.add('hidden');
-
-        window.onload = () => {
-            const manifest = { name: "Minha Agenda", short_name: "Agenda", start_url: ".", display: "standalone", background_color: "#f8fafc", theme_color: "#4f46e5", icons: [{ src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%234f46e5'/><rect x='22' y='30' width='56' height='50' rx='8' fill='white'/><path d='M22 42 h56 v10 h-56 z' fill='%234f46e5' opacity='0.2'/><rect x='35' y='20' width='6' height='18' rx='3' fill='white'/><rect x='59' y='20' width='6' height='18' rx='3' fill='white'/></svg>", sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }] };
-            document.querySelector('#pwa-manifest').setAttribute('href', URL.createObjectURL(new Blob([JSON.stringify(manifest)], {type: 'application/json'})));
-            navigator.serviceWorker.register(URL.createObjectURL(new Blob(["self.addEventListener('fetch', e => e.respondWith(fetch(e.request)));"], {type: 'text/javascript'})));
-            applyTheme(); renderColorPicker(); initAuth(); renderCalendar(); renderTasks();
-        };
-    </script>
-    <link id="pwa-manifest" rel="manifest">
 </head>
-<body class="no-select pb-12">
-    
-    <header class="bg-indigo-600 dark:bg-indigo-950 text-white px-6 py-4 sticky top-0 z-50 shadow-xl flex justify-between items-center rounded-b-[3rem]">
-        <h1 class="header-title-effect uppercase">Minha Agenda</h1>
-        <div class="flex items-center gap-3">
-            <button onclick="toggleDarkMode()" class="p-2.5 bg-white/10 rounded-2xl active:scale-90 transition-transform">
-                <i data-lucide="moon" size="20" class="dark:hidden"></i>
-                <i data-lucide="sun" size="20" class="hidden dark:block"></i>
+<body class="text-slate-800 pb-24">
+
+    <!-- Cabeçalho Principal -->
+    <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+        <!-- Banner/Botão de Instalação no Primeiro Acesso -->
+        <div id="install-banner" class="bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 px-4 py-2 flex items-center justify-between gap-2 shadow-inner">
+            <div class="flex items-center gap-2 min-w-0">
+                <span class="bg-slate-900 text-amber-400 p-1 rounded-lg shrink-0">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                </span>
+                <p class="text-xs font-bold truncate">Instale o Mesada 2.0 na tela inicial</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="triggerInstall()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl shadow transition active:scale-95">
+                    Instalar
+                </button>
+                <button onclick="dismissInstallBanner()" class="p-1 text-slate-900/70 hover:text-slate-950">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <!-- Ícone 3D SVG -->
+                <svg class="w-10 h-10 shrink-0 drop-shadow-md" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="bg3d" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#3b82f6"/>
+                            <stop offset="100%" stop-color="#1e1b4b"/>
+                        </linearGradient>
+                        <linearGradient id="coinFace" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#fef08a"/>
+                            <stop offset="45%" stop-color="#f59e0b"/>
+                            <stop offset="100%" stop-color="#b45309"/>
+                        </linearGradient>
+                        <linearGradient id="coinRim" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#d97706"/>
+                            <stop offset="100%" stop-color="#78350f"/>
+                        </linearGradient>
+                    </defs>
+                    <rect x="4" y="8" width="92" height="88" rx="22" fill="#0f172a"/>
+                    <rect x="4" y="4" width="92" height="88" rx="22" fill="url(#bg3d)"/>
+                    <ellipse cx="50" cy="54" rx="30" ry="30" fill="url(#coinRim)"/>
+                    <circle cx="50" cy="48" r="29" fill="url(#coinFace)" stroke="#fef9c3" stroke-width="2"/>
+                    <polygon points="50,27 56,40 70,42 60,52 62,66 50,59 38,66 40,52 30,42 44,40" fill="#fffbeb"/>
+                </svg>
+                <div>
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="font-extrabold text-base leading-tight tracking-tight">Mesada 2.0</h1>
+                    </div>
+                    <p class="text-[11px] text-slate-400">Meta Mensal: Até R$ 60,00</p>
+                </div>
+            </div>
+            
+            <!-- Botão de Configurações / Backup -->
+            <button onclick="openBackupModal()" class="p-2 bg-slate-800 hover:bg-slate-700 rounded-xl text-slate-300 transition flex items-center gap-1.5 text-xs font-medium shrink-0">
+                <i data-lucide="share-2" class="w-4 h-4 text-amber-400"></i>
+                <span>Sincronizar</span>
             </button>
-            <div class="w-10 h-10 rounded-2xl border-2 border-white/20 bg-indigo-500 overflow-hidden shadow-inner">
-                <img id="user-pic" class="w-full h-full object-cover">
+        </div>
+
+        <!-- Seletor de Filho (Abas) -->
+        <div class="max-w-lg mx-auto px-4 pb-3">
+            <div class="grid grid-cols-2 gap-2 bg-slate-800 p-1 rounded-2xl">
+                <button id="tab-misael" onclick="switchChild('misael')" class="py-2.5 px-4 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 bg-blue-600 text-white shadow">
+                    <span>★ MISAEL ★</span>
+                </button>
+                <button id="tab-gabriel" onclick="switchChild('gabriel')" class="py-2.5 px-4 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 text-slate-400 hover:text-white">
+                    <span>★ GABRIEL ★</span>
+                </button>
             </div>
         </div>
     </header>
 
-    <main class="max-w-md mx-auto px-4 py-4 space-y-5">
-        <!-- Calendário -->
-        <div class="bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 overflow-hidden shadow-lg">
-            <div class="bg-indigo-50/50 dark:bg-indigo-900/10 px-5 py-3 flex justify-between items-center border-b border-indigo-100 dark:border-slate-800">
-                <button onclick="changeMonth(-1)" class="p-2 text-indigo-600 dark:text-indigo-400 active:scale-90"><i data-lucide="chevron-left" size="20"></i></button>
-                <h2 id="month-display" class="font-bold text-indigo-900 dark:text-indigo-200 uppercase tracking-widest text-xs"></h2>
-                <button onclick="changeMonth(1)" class="p-2 text-indigo-600 dark:text-indigo-400 active:scale-90"><i data-lucide="chevron-right" size="20"></i></button>
-            </div>
-            <div id="calendar-days" class="calendar-container"></div>
-        </div>
+    <!-- Conteúdo Principal -->
+    <main class="max-w-lg mx-auto px-4 pt-4 space-y-4">
 
-        <!-- Painel de Adição -->
-        <div class="bg-white dark:bg-slate-900 rounded-[2.5rem] p-4 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
-            <div class="flex gap-3 items-center">
-                <button onclick="showAIModal()" class="bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 w-12 h-12 rounded-2xl flex items-center justify-center active:scale-95 transition-all shadow-sm"><i data-lucide="sparkles" size="24"></i></button>
-                <div class="bg-slate-100 dark:bg-slate-800 rounded-2xl px-5 py-3 flex-1 flex items-center gap-2">
-                    <input type="text" id="task-input" placeholder="Nova actividade..." class="bg-transparent border-none outline-none text-sm font-bold text-slate-700 dark:text-slate-200 w-full">
+        <!-- Card de Resumo Mensal e Diário -->
+        <div id="summary-card" class="bg-gradient-to-br from-blue-600 to-blue-800 rounded-3xl p-5 text-white shadow-lg transition-colors duration-300">
+            <div class="flex justify-between items-start gap-2 mb-3">
+                <div>
+                    <span class="text-xs uppercase tracking-wider font-semibold opacity-80">Saldo a Pagar no Mês</span>
+                    <div class="flex items-baseline gap-2 mt-0.5">
+                        <span id="monthly-total" class="text-3xl font-extrabold tracking-tight">R$ 0,00</span>
+                        <span class="text-xs opacity-75">/ R$ 60,00</span>
+                    </div>
                 </div>
-                <button onclick="addTask()" class="bg-indigo-600 text-white w-12 h-12 rounded-2xl shadow-lg flex items-center justify-center active:scale-95 transition-all"><i data-lucide="plus" size="28"></i></button>
-            </div>
-            <div class="flex gap-3">
-                <button id="btn-diaria" onclick="setTaskType('diaria')" class="type-btn active flex-1">Diária</button>
-                <button id="btn-mensal" onclick="setTaskType('mensal')" class="type-btn inactive flex-1">Mensal</button>
-            </div>
-            <!-- Seletor de Cores para Mensal -->
-            <div id="color-picker-container" class="hidden flex-col items-center gap-3 py-2">
-                <div id="color-dots" class="flex flex-wrap justify-center gap-4"></div>
-            </div>
-        </div>
-
-        <!-- Listas -->
-        <div class="space-y-6 px-1 pb-16">
-            <section>
-                <h3 class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.2em] mb-3 px-1">Mensais</h3>
-                <div id="monthly-list" class="grid grid-cols-1 gap-3"></div>
-            </section>
-            <section>
-                <div class="flex items-center justify-between mb-3 px-1">
-                    <h3 class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.2em]">Tarefas do Dia</h3>
-                    <span id="task-counter" class="text-[10px] bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 px-3 py-1 rounded-full font-black"></span>
+                <div class="flex flex-col sm:flex-row gap-1.5 shrink-0">
+                    <button onclick="openClosingModal()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 shadow transition active:scale-95">
+                        <i data-lucide="calculator" class="w-3.5 h-3.5"></i>
+                        <span>Fechar Mês</span>
+                    </button>
+                    <button onclick="openHistoryModal()" class="bg-white/20 hover:bg-white/30 backdrop-blur-sm px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition active:scale-95">
+                        <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i>
+                        <span>Extrato</span>
+                    </button>
                 </div>
-                <p id="selected-date-title" class="text-[11px] font-bold text-indigo-400 uppercase mb-4 text-center italic tracking-wider"></p>
-                <div id="daily-list" class="space-y-3 overflow-y-auto max-h-[30rem] custom-scroll pb-4"></div>
-            </section>
-        </div>
-    </main>
+            </div>
 
-    <!-- Modal IA -->
-    <div id="ai-modal" class="fixed inset-0 z-[120] bg-slate-900/70 backdrop-blur-md hidden flex items-center justify-center p-6">
-        <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-[3rem] p-8 shadow-2xl animate-in zoom-in">
-            <div class="flex flex-col items-center gap-6 text-center">
-                <div class="bg-amber-100 dark:bg-amber-900/30 p-5 rounded-full text-amber-600 shadow-inner"><i data-lucide="sparkles" size="40"></i></div>
-                <h2 class="text-2xl font-black text-slate-800 dark:text-slate-100 uppercase italic tracking-tighter">Assistente AI</h2>
-                <textarea id="ai-prompt" placeholder="Ex: Marca os meus plantões 24x72..." class="w-full bg-slate-50 dark:bg-slate-800 border-2 border-slate-100 dark:border-slate-700 rounded-[2rem] p-6 text-sm font-bold text-slate-700 dark:text-slate-200 outline-none h-44 resize-none"></textarea>
-                <button onclick="callAI()" id="ai-btn-content" class="w-full bg-indigo-600 text-white p-5 rounded-3xl font-bold flex items-center justify-center gap-2 active:scale-95 shadow-xl transition-all"><i data-lucide="sparkles"></i><span>Processar Agora</span></button>
-                <button onclick="hideAIModal()" class="text-slate-300 font-bold uppercase text-[11px] tracking-[0.2em] p-2">Cancelar</button>
+            <!-- Barra de Progresso Mensal -->
+            <div class="w-full bg-black/25 rounded-full h-2.5 mb-3 overflow-hidden">
+                <div id="monthly-progress" class="bg-amber-400 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+
+            <!-- Resumo do Dia Selecionado -->
+            <div class="bg-black/20 rounded-2xl p-3 flex items-center justify-between text-sm">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="coins" class="w-4 h-4 text-amber-300"></i>
+                    <span class="opacity-90">Saldo deste dia:</span>
+                </div>
+                <span id="daily-total" class="font-extrabold text-base text-amber-300">R$ 0,00</span>
+            </div>
+        </div>
+
+        <!-- Seletor de Data (Sem o botão Aprovado) -->
+        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80 flex items-center justify-between gap-2">
+            <button onclick="changeDate(-1)" class="p-2.5 bg-slate-100 hover:bg-slate-200 rounded-xl text-slate-600 active:scale-95 transition">
+                <i data-lucide="chevron-left" class="w-5 h-5"></i>
+            </button>
+            <div class="flex-1 text-center">
+                <label for="date-picker" class="block text-[10px] uppercase font-bold text-slate-400">Data da Ficha</label>
+                <input type="date" id="date-picker" onchange="loadDayData()" class="font-extrabold text-base text-slate-800 bg-transparent text-center focus:outline-none w-full">
+            </div>
+            <button onclick="changeDate(1)" class="p-2.5 bg-slate-100 hover:bg-slate-200 rounded-xl text-slate-600 active:scale-95 transition">
+                <i data-lucide="chevron-right" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- Seção: PONTOS POSITIVOS -->
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                    <h2 class="font-extrabold text-xs uppercase tracking-wider text-slate-700">Pontos Positivos</h2>
+                </div>
+                <span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">Fez: 50% | No horário: 100%</span>
+            </div>
+
+            <!-- Lista de Tarefas (Renderizada via JS) -->
+            <div id="tasks-container" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Seção: PONTUAÇÃO NEGATIVA (Penalidades) -->
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-red-100 space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+                    <h2 class="font-extrabold text-xs uppercase tracking-wider text-red-700">Pontuação Negativa</h2>
+                </div>
+                <span class="text-[11px] font-bold text-red-600 bg-red-50 px-2.5 py-1 rounded-lg">Penalidade</span>
+            </div>
+
+            <!-- Penalidade 1: Teimosia, desrespeito ou brincadeira -->
+            <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                <div class="pr-2">
+                    <p class="font-semibold text-sm text-slate-800">Teimosia, desrespeito ou brincadeira?</p>
+                    <p class="text-xs font-bold text-red-600 mt-0.5">Se SIM: -R$ 5,00</p>
+                </div>
+                <div class="flex gap-1.5 shrink-0">
+                    <button id="pen1-sim" onclick="setPenalty('pen1', true)" class="w-12 h-10 rounded-xl font-bold text-xs border-2 transition flex items-center justify-center">
+                        SIM
+                    </button>
+                    <button id="pen1-nao" onclick="setPenalty('pen1', false)" class="w-12 h-10 rounded-xl font-bold text-xs border-2 transition flex items-center justify-center">
+                        NÃO
+                    </button>
+                </div>
+            </div>
+
+            <!-- Penalidade 2: Falou mentira -->
+            <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                <div class="pr-2">
+                    <p class="font-semibold text-sm text-slate-800">Falou mentira?</p>
+                    <p class="text-xs font-bold text-red-600 mt-0.5">Se SIM: -R$ 10,00</p>
+                </div>
+                <div class="flex gap-1.5 shrink-0">
+                    <button id="pen2-sim" onclick="setPenalty('pen2', true)" class="w-12 h-10 rounded-xl font-bold text-xs border-2 transition flex items-center justify-center">
+                        SIM
+                    </button>
+                    <button id="pen2-nao" onclick="setPenalty('pen2', false)" class="w-12 h-10 rounded-xl font-bold text-xs border-2 transition flex items-center justify-center">
+                        NÃO
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Seção: Anotações -->
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200/80 space-y-2">
+            <label for="daily-notes" class="flex items-center gap-2 font-extrabold text-xs uppercase tracking-wider text-slate-700">
+                <i data-lucide="file-text" class="w-4 h-4 text-slate-400"></i>
+                <span>Anotações do Dia</span>
+            </label>
+            <textarea id="daily-notes" rows="2" oninput="saveNotes()" placeholder="Escreva alguma observação sobre o comportamento hoje..." class="w-full rounded-2xl bg-slate-50 border border-slate-200 p-3 text-sm text-slate-700 focus:outline-none focus:border-blue-500 transition"></textarea>
+        </div>
+
+        <!-- Botões de Ação: Salvar no Sistema e Backup PDF -->
+        <div class="pt-1 space-y-2.5">
+            <button onclick="manualSaveDay()" class="w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm rounded-2xl shadow-md flex items-center justify-center gap-2.5 transition active:scale-98">
+                <i data-lucide="save" class="w-5 h-5"></i>
+                <span>Salvar Ficha do Dia</span>
+            </button>
+
+            <button onclick="generateDailyPDF()" class="w-full py-3.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm rounded-2xl shadow-md flex items-center justify-center gap-2.5 transition active:scale-98">
+                <i data-lucide="file-down" class="w-5 h-5 text-amber-400"></i>
+                <span>Gerar PDF do Dia (Misael & Gabriel)</span>
+            </button>
+        </div>
+
+        <!-- Rodapé Informativo -->
+    <!-- MODAL: Fechamento / Estimativa do Mês -->
+    <div id="closing-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl fade-in max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-2">
+                    <span class="p-2 bg-amber-100 text-amber-700 rounded-xl">
+                        <i data-lucide="calculator" class="w-5 h-5"></i>
+                    </span>
+                    <div>
+                        <h3 class="font-extrabold text-base text-slate-800" id="closing-title">Estimativa & Fechamento</h3>
+                        <p class="text-xs text-slate-500" id="closing-subtitle">Resumo acumulado até a data atual</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('closing-modal')" class="p-2 bg-slate-100 rounded-full text-slate-500 hover:bg-slate-200">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Cards Comparativos Misael e Gabriel -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <!-- Misael -->
+                <div class="p-3.5 rounded-2xl bg-blue-50 border border-blue-200/80 space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <span class="font-extrabold text-xs text-blue-800">★ MISAEL ★</span>
+                        <span id="close-misael-days" class="text-[11px] font-semibold text-blue-600 bg-blue-100 px-2 py-0.5 rounded-full">0 dias</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Acumulado a pagar:</p>
+                    <p id="close-misael-total" class="text-2xl font-extrabold text-blue-700">R$ 0,00</p>
+                    <p id="close-misael-est" class="text-[11px] text-slate-600 pt-1 border-t border-blue-200/60">Projeção 30 dias: <strong>R$ 0,00</strong></p>
+                </div>
+
+                <!-- Gabriel -->
+                <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200/80 space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <span class="font-extrabold text-xs text-emerald-800">★ GABRIEL ★</span>
+                        <span id="close-gabriel-days" class="text-[11px] font-semibold text-emerald-600 bg-emerald-100 px-2 py-0.5 rounded-full">0 dias</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Acumulado a pagar:</p>
+                    <p id="close-gabriel-total" class="text-2xl font-extrabold text-emerald-700">R$ 0,00</p>
+                    <p id="close-gabriel-est" class="text-[11px] text-slate-600 pt-1 border-t border-emerald-200/60">Projeção 30 dias: <strong>R$ 0,00</strong></p>
+                </div>
+            </div>
+
+            <!-- Total Geral dos Dois -->
+            <div class="p-3.5 rounded-2xl bg-slate-900 text-white flex items-center justify-between">
+                <div>
+                    <p class="text-xs text-slate-400 font-semibold">Total Geral (Misael + Gabriel)</p>
+                    <p class="text-[11px] text-amber-400">Soma dos dias não pagos neste mês</p>
+                </div>
+                <span id="close-grand-total" class="text-2xl font-extrabold text-amber-400">R$ 0,00</span>
+            </div>
+
+            <!-- Botão de Efetuar Pagamento e Fechar Ciclo -->
+            <div class="pt-1 space-y-2">
+                <button id="btn-confirm-payout" onclick="confirmMonthPayout()" class="w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm rounded-2xl shadow flex items-center justify-center gap-2 transition active:scale-98">
+                    <i data-lucide="banknote" class="w-5 h-5"></i>
+                    <span>Efetuar Pagamento e Fechar Mês</span>
+                </button>
+                <p class="text-[11px] text-center text-slate-400 leading-tight">
+                    Ao fechar o mês, os dias atuais são marcados como <strong>Pagos</strong> (ficam salvos no extrato) e o saldo a pagar volta para R$ 0,00.
+                </p>
             </div>
         </div>
     </div>
 
-    <!-- Menu Contextual (Segurar para apagar/editar) -->
-    <div id="context-menu" class="fixed inset-0 z-[100] bg-slate-900/40 backdrop-blur-sm hidden flex items-end justify-center p-4" onclick="hideContextMenu()">
-        <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-[2.5rem] p-6 shadow-2xl animate-in slide-in-from-bottom" onclick="event.stopPropagation()">
-            <div class="space-y-3 text-center">
-                <div class="w-12 h-1 bg-slate-100 dark:bg-slate-800 rounded-full mx-auto mb-3"></div>
-                <button onclick="editTaskFromMenu()" class="w-full flex items-center gap-4 p-5 bg-slate-50 dark:bg-slate-800 rounded-3xl font-bold text-sm text-slate-700 dark:text-slate-200 active:scale-95 shadow-sm transition-all"><div class="bg-indigo-100 dark:bg-indigo-900/50 p-2.5 rounded-2xl text-indigo-600 dark:text-indigo-400"><i data-lucide="edit-3" size="22"></i></div> Editar Nome</button>
-                <button onclick="deleteTaskFromMenu()" class="w-full flex items-center gap-4 p-5 bg-red-50 dark:bg-red-900/20 rounded-3xl font-bold text-sm text-red-600 dark:text-red-400 active:scale-95 shadow-sm transition-all"><div class="bg-red-100 dark:bg-red-900/50 p-3 rounded-2xl text-red-600 dark:text-red-400"><i data-lucide="trash-2" size="22"></i></div> Apagar Registro</button>
-                <button onclick="hideContextMenu()" class="w-full p-4 font-black text-slate-300 uppercase text-[9px] tracking-[0.3em] mt-4">Fechar Opções</button>
+    <!-- MODAL: Extrato / Histórico do Mês -->
+    <div id="history-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[85vh] flex flex-col shadow-2xl fade-in">
+            <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                    <h3 class="font-extrabold text-base text-slate-800" id="history-title">Extrato Mensal</h3>
+                    <p class="text-xs text-slate-500" id="history-subtitle">Resumo de todos os dias lançados</p>
+                </div>
+                <button onclick="closeModal('history-modal')" class="p-2 bg-slate-100 rounded-full text-slate-500 hover:bg-slate-200">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <div id="history-list" class="p-4 overflow-y-auto space-y-2.5 flex-1">
+                <!-- Preenchido via JS -->
+            </div>
+
+            <div class="p-4 border-t border-slate-100 bg-slate-50 rounded-b-3xl flex justify-between items-center">
+                <span class="text-xs font-bold text-slate-500 uppercase">Total a Pagar no Mês:</span>
+                <span id="history-grand-total" class="text-xl font-extrabold text-emerald-600">R$ 0,00</span>
             </div>
         </div>
     </div>
+
+    <!-- MODAL: Sincronização / Backup entre Celulares -->
+    <div id="backup-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl fade-in">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="smartphone" class="w-5 h-5 text-blue-600"></i>
+                    <h3 class="font-extrabold text-base text-slate-800">Sincronizar Celulares</h3>
+                </div>
+                <button onclick="closeModal('backup-modal')" class="p-2 bg-slate-100 rounded-full text-slate-500">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <p class="text-xs text-slate-600 leading-relaxed">
+                Como este aplicativo funciona <strong>100% offline</strong> sem internet, os dados ficam salvos dentro do seu celular. Para passar os dados para o celular da sua esposa (ou vice-versa), use os botões abaixo:
+            </p>
+
+            <div class="space-y-2.5">
+                <button onclick="exportData()" class="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-2xl flex items-center justify-center gap-2 shadow transition">
+                    <i data-lucide="copy" class="w-4 h-4"></i>
+                    <span>1. Copiar Código de Dados (Enviar p/ Esposa)</span>
+                </button>
+
+                <div class="pt-2 border-t border-slate-100">
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">2. Colar Código Recebido:</label>
+                    <textarea id="import-box" rows="2" placeholder="Cole aqui o código que você recebeu no WhatsApp..." class="w-full rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-xs focus:outline-none focus:border-blue-500"></textarea>
+                    <button onclick="importData()" class="mt-2 w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-2xl flex items-center justify-center gap-2 transition">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span>Atualizar Dados neste Celular</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Instruções de Instalação (iPhone / Android) -->
+    <div id="install-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl fade-in">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="smartphone" class="w-5 h-5 text-amber-500"></i>
+                    <h3 class="font-extrabold text-base text-slate-800">Instalar Mesada 2.0</h3>
+                </div>
+                <button onclick="closeModal('install-modal')" class="p-2 bg-slate-100 rounded-full text-slate-500">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="space-y-3 text-xs text-slate-600 leading-relaxed">
+                <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/70">
+                    <p class="font-bold text-slate-800 mb-1">📱 No Android (Chrome):</p>
+                    <p>Toque nos <strong>3 pontinhos (⋮)</strong> no canto superior direito do navegador e selecione <strong>"Instalar aplicativo"</strong> ou <strong>"Adicionar à tela inicial"</strong>.</p>
+                </div>
+                <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/70">
+                    <p class="font-bold text-slate-800 mb-1">🍎 No iPhone (Safari):</p>
+                    <p>Toque no ícone de <strong>Compartilhar</strong> (quadrado com seta para cima na barra inferior) e escolha <strong>"Adicionar à Tela de Início"</strong>.</p>
+                </div>
+            </div>
+            <button onclick="closeModal('install-modal')" class="w-full py-3 bg-slate-900 text-white font-bold text-sm rounded-2xl">
+                Entendi
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. CONFIGURAÇÃO DAS TAREFAS E REGRAS
+        // ==========================================
+        const DAILY_MAX_VALUE = 2.00;
+        const MONTHLY_GOAL_VALUE = 60.00;
+        const PENALTY_1_VALUE = 5.00;
+        const PENALTY_2_VALUE = 10.00;
+
+        // 7 Tarefas diárias (removido o item geral de horário, pois agora é individual por tarefa)
+        const TASKS_CONFIG = {
+            misael: [
+                { id: 't1', label: 'Fez o devocional?' },
+                { id: 't2', label: 'Arrumou o quarto?' },
+                { id: 't3', label: 'Cooperou com a casa?' },
+                { id: 't4', label: 'Fez a atividade de casa?' },
+                { id: 't5', label: 'Estudou para a prova?' },
+                { id: 't6', label: 'Levou o lixo?' }, // Específico do Misael
+                { id: 't7', label: 'Tomou banho?' }
+            ],
+            gabriel: [
+                { id: 't1', label: 'Fez o devocional?' },
+                { id: 't2', label: 'Arrumou o quarto?' },
+                { id: 't3', label: 'Cooperou com a casa?' },
+                { id: 't4', label: 'Fez a atividade de casa?' },
+                { id: 't5', label: 'Estudou para a prova?' },
+                { id: 't6', label: 'Levou pipoca na rua?' }, // Específico do Gabriel
+                { id: 't7', label: 'Tomou banho?' }
+            ]
+        };
+
+        // Estado atual da aplicação
+        let currentChild = 'misael';
+        let currentDate = getTodayString();
+        let db = loadDatabase();
+        let deferredPrompt = null;
+
+        // Captura evento nativo de instalação PWA (Android/Chrome)
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            const banner = document.getElementById('install-banner');
+            if (banner) banner.classList.remove('hidden');
+        });
+
+        // ==========================================
+        // 2. INICIALIZAÇÃO E PWA OFFLINE
+        // ==========================================
+        window.onload = function() {
+            lucide.createIcons();
+            document.getElementById('date-picker').value = currentDate;
+            checkInstallState();
+            switchChild('misael');
+            registerOfflineServiceWorker();
+        };
+
+        function checkInstallState() {
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            const dismissed = localStorage.getItem('mesada_install_dismissed') === 'true';
+            if (isStandalone || dismissed) {
+                document.getElementById('install-banner').classList.add('hidden');
+            }
+        }
+
+        function dismissInstallBanner() {
+            document.getElementById('install-banner').classList.add('hidden');
+            localStorage.setItem('mesada_install_dismissed', 'true');
+        }
+
+        async function triggerInstall() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    dismissInstallBanner();
+                }
+                deferredPrompt = null;
+            } else {
+                document.getElementById('install-modal').classList.remove('hidden');
+            }
+        }
+
+        // Gera o Manifest e Service Worker dinamicamente para funcionar 100% offline no GitHub Pages
+        function registerOfflineServiceWorker() {
+            // Ícone 3D em SVG para a tela inicial do celular
+            const iconSvg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g1' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='%233b82f6'/><stop offset='100%' stop-color='%231e1b4b'/></linearGradient><linearGradient id='g2' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='%23fef08a'/><stop offset='50%' stop-color='%23f59e0b'/><stop offset='100%' stop-color='%23b45309'/></linearGradient></defs><rect width='100' height='100' rx='22' fill='url(%23g1)'/><ellipse cx='50' cy='54' rx='30' ry='30' fill='%2378350f'/><circle cx='50' cy='48' r='29' fill='url(%23g2)' stroke='%23fef9c3' stroke-width='2'/><polygon points='50,27 56,40 70,42 60,52 62,66 50,59 38,66 40,52 30,42 44,40' fill='%23fffbeb'/></svg>`;
+            const manifest = {
+                name: "Mesada 2.0 - Misael & Gabriel",
+                short_name: "Mesada 2.0",
+                start_url: ".",
+                display: "standalone",
+                background_color: "#f1f5f9",
+                theme_color: "#1e293b",
+                icons: [{
+                    src: "data:image/svg+xml;utf8," + iconSvg,
+                    sizes: "512x512",
+                    type: "image/svg+xml",
+                    purpose: "any maskable"
+                }]
+            };
+            const manifestBlob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
+            const manifestURL = URL.createObjectURL(manifestBlob);
+            const link = document.createElement('link');
+            link.rel = 'manifest';
+            link.href = manifestURL;
+            document.head.appendChild(link);
+
+            // Service Worker embutido para cache offline
+            if ('serviceWorker' in navigator) {
+                const swCode = `
+                    const CACHE_NAME = 'mesada-kids-v1';
+                    self.addEventListener('install', (e) => {
+                        self.skipWaiting();
+                    });
+                    self.addEventListener('fetch', (e) => {
+                        e.respondWith(
+                            caches.match(e.request).then((res) => {
+                                return res || fetch(e.request).then((response) => {
+                                    return caches.open(CACHE_NAME).then((cache) => {
+                                        if(e.request.url.startsWith('http')) {
+                                            cache.put(e.request, response.clone());
+                                        }
+                                        return response;
+                                    });
+                                }).catch(() => caches.match('./'));
+                            })
+                        );
+                    });
+                `;
+                const swBlob = new Blob([swCode], {type: 'application/javascript'});
+                const swUrl = URL.createObjectURL(swBlob);
+                navigator.serviceWorker.register(swUrl).catch(() => {});
+            }
+        }
+
+        // ==========================================
+        // 3. BANCO DE DADOS LOCAL (LOCALSTORAGE)
+        // ==========================================
+        function loadDatabase() {
+            try {
+                const raw = localStorage.getItem('mesada_kids_db_v1');
+                return raw ? JSON.parse(raw) : { misael: {}, gabriel: {} };
+            } catch (e) {
+                return { misael: {}, gabriel: {} };
+            }
+        }
+
+        function saveDatabase() {
+            try {
+                localStorage.setItem('mesada_kids_db_v1', JSON.stringify(db));
+                showToast('Salvo no celular');
+            } catch (e) {
+                console.error('Erro ao salvar', e);
+            }
+        }
+
+        function getDayRecord(child, dateStr) {
+            if (!db[child]) db[child] = {};
+            if (!db[child][dateStr]) {
+                db[child][dateStr] = {
+                    tasks: {}, // Ex: { t1: true, t2: false }
+                    onTime: {}, // Ex: { t1: true, t2: false } -> Se fez no horário pedido
+                    pen1: false, // Teimosia (-5)
+                    pen2: false, // Mentira (-10)
+                    paid: false, // Indica se este dia já foi pago no fechamento do mês
+                    notes: ''
+                };
+            }
+            if (!db[child][dateStr].onTime) {
+                db[child][dateStr].onTime = {};
+            }
+            return db[child][dateStr];
+        }
+
+        // ==========================================
+        // 4. CÁLCULOS FINANCEIROS
+        // ==========================================
+        function calculateDayTotalForChild(childKey, record) {
+            const validTaskIds = TASKS_CONFIG[childKey].map(t => t.id);
+            const fullTaskValue = DAILY_MAX_VALUE / validTaskIds.length; // R$ 2,00 / 7 = ~0,285714
+            
+            let total = 0;
+            validTaskIds.forEach(id => {
+                if (record.tasks[id] === true) {
+                    // Fez no horário = 100% do valor | Fez enrolando = 50% do valor
+                    if (record.onTime && record.onTime[id] === true) {
+                        total += fullTaskValue;
+                    } else {
+                        total += fullTaskValue * 0.5;
+                    }
+                }
+            });
+            
+            if (record.pen1 === true) total -= PENALTY_1_VALUE;
+            if (record.pen2 === true) total -= PENALTY_2_VALUE;
+
+            // Arredonda para 2 casas decimais (ex: 7 tarefas no horário = exatos R$ 2,00)
+            return Math.round(total * 100) / 100;
+        }
+
+        function calculateDayTotal(record) {
+            return calculateDayTotalForChild(currentChild, record);
+        }
+
+        function calculateMonthTotal(child, yearMonthPrefix, onlyUnpaid = true) {
+            // yearMonthPrefix ex: "2026-11"
+            let monthSum = 0;
+            const records = db[child] || {};
+            for (const dateKey in records) {
+                if (dateKey.startsWith(yearMonthPrefix)) {
+                    const rec = records[dateKey];
+                    if (onlyUnpaid && rec.paid === true) continue;
+                    monthSum += calculateDayTotalForChild(child, rec);
+                }
+            }
+            // Não deixa o saldo mensal final ficar negativo
+            return Math.max(0, Math.round(monthSum * 100) / 100);
+        }
+
+        function formatBRL(value) {
+            return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        // ==========================================
+        // 5. NAVEGAÇÃO E RENDERIZAÇÃO DA INTERFACE
+        // ==========================================
+        function switchChild(child) {
+            currentChild = child;
+            
+            const tabMisael = document.getElementById('tab-misael');
+            const tabGabriel = document.getElementById('tab-gabriel');
+            const summaryCard = document.getElementById('summary-card');
+
+            if (child === 'misael') {
+                tabMisael.className = "py-2.5 px-4 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 bg-blue-600 text-white shadow";
+                tabGabriel.className = "py-2.5 px-4 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 text-slate-400 hover:text-white";
+                summaryCard.className = "bg-gradient-to-br from-blue-600 to-blue-800 rounded-3xl p-5 text-white shadow-lg transition-colors duration-300";
+            } else {
+                tabGabriel.className = "py-2.5 px-4 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 bg-emerald-600 text-white shadow";
+                tabMisael.className = "py-2.5 px-4 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 text-slate-400 hover:text-white";
+                summaryCard.className = "bg-gradient-to-br from-emerald-600 to-teal-800 rounded-3xl p-5 text-white shadow-lg transition-colors duration-300";
+            }
+
+            loadDayData();
+        }
+
+        function loadDayData() {
+            currentDate = document.getElementById('date-picker').value || getTodayString();
+            const record = getDayRecord(currentChild, currentDate);
+
+            // 1. Renderizar Tarefas Positivas
+            const container = document.getElementById('tasks-container');
+            container.innerHTML = '';
+            
+            const tasks = TASKS_CONFIG[currentChild];
+            const fullTaskVal = DAILY_MAX_VALUE / tasks.length;
+            const halfTaskVal = fullTaskVal * 0.5;
+
+            tasks.forEach(task => {
+                const status = record.tasks[task.id]; // true (SIM), false (NÃO), undefined (não marcado)
+                const isOnTime = record.onTime ? record.onTime[task.id] : undefined;
+                
+                const simActive = status === true 
+                    ? 'bg-emerald-500 border-emerald-500 text-white shadow-sm' 
+                    : 'bg-white border-slate-200 text-slate-400 hover:border-emerald-300';
+                
+                const naoActive = status === false 
+                    ? 'bg-slate-600 border-slate-600 text-white shadow-sm' 
+                    : 'bg-white border-slate-200 text-slate-400 hover:border-slate-300';
+
+                // Sub-painel de pontualidade (aparece quando marca "S") - Layout compacto para não estourar a tela
+                let onTimeHtml = '';
+                if (status === true) {
+                    const timeSimActive = isOnTime === true
+                        ? 'bg-blue-600 border-blue-600 text-white shadow-sm'
+                        : 'bg-white border-slate-200 text-slate-600 hover:border-blue-300';
+                    
+                    const timeNaoActive = isOnTime === false
+                        ? 'bg-amber-500 border-amber-500 text-white shadow-sm'
+                        : 'bg-white border-slate-200 text-slate-600 hover:border-amber-300';
+
+                    const earnedNow = isOnTime === true ? fullTaskVal : halfTaskVal;
+
+                    onTimeHtml = `
+                        <div class="mt-2 pt-2 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-1.5 fade-in">
+                            <div class="flex items-center gap-1 text-[11px] leading-tight">
+                                <span class="text-slate-600 font-medium">No horário?</span>
+                                <span class="font-bold ${isOnTime === true ? 'text-blue-600' : 'text-amber-600'}">
+                                    +${formatBRL(earnedNow)}
+                                </span>
+                            </div>
+                            <div class="flex gap-1 shrink-0">
+                                <button onclick="setOnTime('${task.id}', true)" class="px-2 py-1 rounded-lg font-bold text-[11px] border transition active:scale-95 ${timeSimActive}">
+                                    Sim (100%)
+                                </button>
+                                <button onclick="setOnTime('${task.id}', false)" class="px-2 py-1 rounded-lg font-bold text-[11px] border transition active:scale-95 ${timeNaoActive}">
+                                    Enrolou (50%)
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                const row = document.createElement('div');
+                row.className = "p-2.5 rounded-2xl bg-slate-50/80 border border-slate-100 transition-all";
+                row.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-medium text-sm text-slate-700 leading-snug">${task.label}</span>
+                        <div class="flex gap-1.5 shrink-0">
+                            <button onclick="setTask('${task.id}', true)" class="w-10 h-9 rounded-xl font-extrabold text-xs border-2 transition active:scale-95 ${simActive}">
+                                S
+                            </button>
+                            <button onclick="setTask('${task.id}', false)" class="w-10 h-9 rounded-xl font-extrabold text-xs border-2 transition active:scale-95 ${naoActive}">
+                                N
+                            </button>
+                        </div>
+                    </div>
+                    ${onTimeHtml}
+                `;
+                container.appendChild(row);
+            });
+
+            // 2. Atualizar Penalidades
+            updatePenaltyButtons('pen1', record.pen1);
+            updatePenaltyButtons('pen2', record.pen2);
+
+            // 3. Atualizar Anotações
+            document.getElementById('daily-notes').value = record.notes || '';
+
+            // 4. Atualizar Totais Financeiros
+            updateTotalsUI();
+        }
+
+        function updatePenaltyButtons(penKey, isSim) {
+            const btnSim = document.getElementById(`${penKey}-sim`);
+            const btnNao = document.getElementById(`${penKey}-nao`);
+
+            if (isSim === true) {
+                btnSim.className = "w-12 h-10 rounded-xl font-extrabold text-xs border-2 bg-red-600 border-red-600 text-white shadow-sm transition active:scale-95";
+                btnNao.className = "w-12 h-10 rounded-xl font-bold text-xs border-2 bg-white border-slate-200 text-slate-400 transition active:scale-95";
+            } else {
+                btnSim.className = "w-12 h-10 rounded-xl font-bold text-xs border-2 bg-white border-slate-200 text-slate-400 transition active:scale-95";
+                btnNao.className = "w-12 h-10 rounded-xl font-extrabold text-xs border-2 bg-slate-700 border-slate-700 text-white shadow-sm transition active:scale-95";
+            }
+        }
+
+        function updateTotalsUI() {
+            const record = getDayRecord(currentChild, currentDate);
+            const dayTotal = calculateDayTotal(record);
+            
+            const yearMonth = currentDate.substring(0, 7); // "YYYY-MM"
+            const monthTotal = calculateMonthTotal(currentChild, yearMonth);
+
+            const dailyEl = document.getElementById('daily-total');
+            dailyEl.textContent = formatBRL(dayTotal);
+            dailyEl.className = dayTotal < 0 ? "font-extrabold text-base text-red-300" : "font-extrabold text-base text-amber-300";
+
+            document.getElementById('monthly-total').textContent = formatBRL(monthTotal);
+            
+            // Barra de progresso até R$ 60,00
+            const pct = Math.min(100, Math.max(0, (monthTotal / MONTHLY_GOAL_VALUE) * 100));
+            document.getElementById('monthly-progress').style.width = `${pct}%`;
+        }
+
+        // ==========================================
+        // 6. INTERAÇÕES DO USUÁRIO
+        // ==========================================
+        function setTask(taskId, value) {
+            const record = getDayRecord(currentChild, currentDate);
+            // Se clicar no mesmo botão já ativo, desmarca
+            if (record.tasks[taskId] === value) {
+                delete record.tasks[taskId];
+                if (record.onTime) delete record.onTime[taskId];
+            } else {
+                record.tasks[taskId] = value;
+                if (value === false && record.onTime) {
+                    delete record.onTime[taskId];
+                } else if (value === true) {
+                    // Ao marcar SIM, já deixa marcado que fez no horário (100%) por padrão
+                    if (!record.onTime) record.onTime = {};
+                    record.onTime[taskId] = true;
+                }
+            }
+            saveDatabase();
+            loadDayData();
+        }
+
+        function setOnTime(taskId, isOnTime) {
+            const record = getDayRecord(currentChild, currentDate);
+            if (!record.onTime) record.onTime = {};
+            record.onTime[taskId] = isOnTime;
+            saveDatabase();
+            loadDayData();
+        }
+
+        function setPenalty(penKey, isSim) {
+            const record = getDayRecord(currentChild, currentDate);
+            record[penKey] = isSim;
+            saveDatabase();
+            loadDayData();
+        }
+
+        function manualSaveDay() {
+            const record = getDayRecord(currentChild, currentDate);
+            record.notes = document.getElementById('daily-notes').value;
+            saveDatabase();
+            loadDayData();
+            const childName = currentChild === 'misael' ? 'Misael' : 'Gabriel';
+            const [y, m, d] = currentDate.split('-');
+            showToast(`Ficha de ${childName} (${d}/${m}) salva!`);
+        }
+
+        function saveNotes() {
+            const record = getDayRecord(currentChild, currentDate);
+            record.notes = document.getElementById('daily-notes').value;
+            localStorage.setItem('mesada_kids_db_v1', JSON.stringify(db));
+        }
+
+        function changeDate(offsetDays) {
+            const parts = currentDate.split('-');
+            const d = new Date(parts[0], parts[1] - 1, parts[2]);
+            d.setDate(d.getDate() + offsetDays);
+            
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            
+            document.getElementById('date-picker').value = `${yyyy}-${mm}-${dd}`;
+            loadDayData();
+        }
+
+        function getTodayString() {
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const dd = String(today.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        // ==========================================
+        // 7. FECHAMENTO DO MÊS, EXTRATO E SINCRONIZAÇÃO
+        // ==========================================
+        let payoutConfirmStep = false;
+
+        function openClosingModal() {
+            const yearMonth = currentDate.substring(0, 7);
+            const [year, month] = yearMonth.split('-');
+            const [cy, cm, cd] = currentDate.split('-');
+
+            document.getElementById('closing-title').textContent = `Fechamento (${month}/${year})`;
+            document.getElementById('closing-subtitle').textContent = `Saldo acumulado até ${cd}/${cm}/${cy}`;
+
+            ['misael', 'gabriel'].forEach(childKey => {
+                const records = db[childKey] || {};
+                const unpaidDates = Object.keys(records).filter(d => d.startsWith(yearMonth) && !records[d].paid);
+                const unpaidTotal = calculateMonthTotal(childKey, yearMonth, true);
+                const daysCount = unpaidDates.length;
+
+                // Projeção simples para 30 dias baseada na média dos dias lançados
+                const avgPerDay = daysCount > 0 ? (unpaidTotal / daysCount) : 0;
+                const projected30 = Math.min(MONTHLY_GOAL_VALUE, Math.round(avgPerDay * 30 * 100) / 100);
+
+                document.getElementById(`close-${childKey}-days`).textContent = `${daysCount} ${daysCount === 1 ? 'dia' : 'dias'}`;
+                document.getElementById(`close-${childKey}-total`).textContent = formatBRL(unpaidTotal);
+                document.getElementById(`close-${childKey}-est`).innerHTML = `Projeção 30 dias: <strong>${formatBRL(projected30)}</strong>`;
+            });
+
+            const misaelTotal = calculateMonthTotal('misael', yearMonth, true);
+            const gabrielTotal = calculateMonthTotal('gabriel', yearMonth, true);
+            document.getElementById('close-grand-total').textContent = formatBRL(misaelTotal + gabrielTotal);
+
+            // Reseta botão de confirmação em 2 passos (evita cliques acidentais sem usar confirm())
+            payoutConfirmStep = false;
+            const btn = document.getElementById('btn-confirm-payout');
+            btn.className = "w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm rounded-2xl shadow flex items-center justify-center gap-2 transition active:scale-98";
+            btn.innerHTML = `<i data-lucide="banknote" class="w-5 h-5"></i><span>Efetuar Pagamento e Fechar Mês</span>`;
+            lucide.createIcons();
+
+            document.getElementById('closing-modal').classList.remove('hidden');
+        }
+
+        function confirmMonthPayout() {
+            const yearMonth = currentDate.substring(0, 7);
+            const misaelTotal = calculateMonthTotal('misael', yearMonth, true);
+            const gabrielTotal = calculateMonthTotal('gabriel', yearMonth, true);
+
+            if (misaelTotal + gabrielTotal <= 0) {
+                showToast('Não há saldo pendente para fechar neste mês.');
+                return;
+            }
+
+            if (!payoutConfirmStep) {
+                payoutConfirmStep = true;
+                const btn = document.getElementById('btn-confirm-payout');
+                btn.className = "w-full py-3.5 px-4 bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-sm rounded-2xl shadow flex items-center justify-center gap-2 transition active:scale-98";
+                btn.innerHTML = `<i data-lucide="alert-circle" class="w-5 h-5"></i><span>Toque novamente para confirmar o pagamento</span>`;
+                lucide.createIcons();
+                return;
+            }
+
+            // Marca todos os dias do mês selecionado como pagos
+            ['misael', 'gabriel'].forEach(childKey => {
+                const records = db[childKey] || {};
+                for (const dateKey in records) {
+                    if (dateKey.startsWith(yearMonth)) {
+                        records[dateKey].paid = true;
+                    }
+                }
+            });
+
+            saveDatabase();
+            loadDayData();
+            closeModal('closing-modal');
+            showToast('Mês fechado e pagamento registrado!');
+        }
+
+        function openHistoryModal() {
+            const yearMonth = currentDate.substring(0, 7);
+            const [year, month] = yearMonth.split('-');
+            const childName = currentChild === 'misael' ? 'Misael' : 'Gabriel';
+            
+            document.getElementById('history-title').textContent = `Extrato de ${childName} (${month}/${year})`;
+            
+            const listEl = document.getElementById('history-list');
+            listEl.innerHTML = '';
+
+            const records = db[currentChild] || {};
+            const dates = Object.keys(records).filter(d => d.startsWith(yearMonth)).sort().reverse();
+
+            if (dates.length === 0) {
+                listEl.innerHTML = `<p class="text-center text-sm text-slate-400 py-8">Nenhum registro encontrado neste mês.</p>`;
+            } else {
+                dates.forEach(dateKey => {
+                    const rec = records[dateKey];
+                    const total = calculateDayTotal(rec);
+                    const [y, m, d] = dateKey.split('-');
+                    
+                    // Conta quantos "SIM" teve no dia (das 7 tarefas atuais)
+                    const validIds = TASKS_CONFIG[currentChild].map(t => t.id);
+                    const simCount = validIds.filter(id => rec.tasks[id] === true).length;
+                    const onTimeCount = validIds.filter(id => rec.tasks[id] === true && rec.onTime && rec.onTime[id] === true).length;
+                    const hasPenalty = rec.pen1 || rec.pen2;
+
+                    const item = document.createElement('div');
+                    item.onclick = () => {
+                        document.getElementById('date-picker').value = dateKey;
+                        loadDayData();
+                        closeModal('history-modal');
+                    };
+                    item.className = "p-3 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200/70 flex items-center justify-between cursor-pointer transition";
+                    item.innerHTML = `
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-sm text-slate-800">${d}/${m}/${y}</span>
+                                ${rec.paid ? '<span class="text-[10px] bg-blue-100 text-blue-700 font-bold px-2 py-0.5 rounded-full">Pago</span>' : ''}
+                                ${hasPenalty ? '<span class="text-[10px] bg-red-100 text-red-700 font-bold px-2 py-0.5 rounded-full">Penalidade</span>' : ''}
+                            </div>
+                            <p class="text-xs text-slate-500 mt-0.5">${simCount} de 7 feitas (${onTimeCount} no horário)</p>
+                        </div>
+                        <span class="font-extrabold text-sm ${total < 0 ? 'text-red-600' : 'text-emerald-600'}">
+                            ${formatBRL(total)}
+                        </span>
+                    `;
+                    listEl.appendChild(item);
+                });
+            }
+
+            const monthTotal = calculateMonthTotal(currentChild, yearMonth, true);
+            document.getElementById('history-grand-total').textContent = formatBRL(monthTotal);
+            document.getElementById('history-modal').classList.remove('hidden');
+        }
+
+        function openBackupModal() {
+            document.getElementById('import-box').value = '';
+            document.getElementById('backup-modal').classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function exportData() {
+            const jsonStr = JSON.stringify(db);
+            // Codifica em Base64 seguro para texto
+            const encoded = btoa(unescape(encodeURIComponent(jsonStr)));
+            
+            const tempInput = document.createElement('textarea');
+            tempInput.value = encoded;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            
+            showToast('Código copiado! Cole no WhatsApp.');
+        }
+
+        function importData() {
+            const raw = document.getElementById('import-box').value.trim();
+            if (!raw) {
+                showToast('Cole um código válido primeiro.');
+                return;
+            }
+            try {
+                const decoded = decodeURIComponent(escape(atob(raw)));
+                const parsed = JSON.parse(decoded);
+                if (parsed && (parsed.misael || parsed.gabriel)) {
+                    // Mescla os dados recebidos com os atuais sem apagar dias diferentes
+                    db.misael = { ...db.misael, ...(parsed.misael || {}) };
+                    db.gabriel = { ...db.gabriel, ...(parsed.gabriel || {}) };
+                    saveDatabase();
+                    loadDayData();
+                    closeModal('backup-modal');
+                    showToast('Dados sincronizados com sucesso!');
+                } else {
+                    showToast('Código inválido.');
+                }
+            } catch (e) {
+                showToast('Erro ao ler o código. Verifique se copiou tudo.');
+            }
+        }
+
+        let toastTimeout;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 2500);
+        }
+
+        // ==========================================
+        // 8. GERAÇÃO DE PDF DIÁRIO (MISAEL + GABRIEL)
+        // ==========================================
+        function generateDailyPDF() {
+            if (!window.jspdf) {
+                showToast('Aguarde carregar o gerador de PDF...');
+                return;
+            }
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+            const [y, m, d] = currentDate.split('-');
+            const brDate = `${d}/${m}/${y}`;
+            const yearMonth = currentDate.substring(0, 7);
+
+            // Cabeçalho do PDF
+            doc.setFillColor(30, 41, 59);
+            doc.rect(0, 0, 210, 26, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(16);
+            doc.text('MESADA 2.0 - RELATORIO DIARIO', 14, 12);
+            doc.setFontSize(10);
+            doc.setFont('helvetica', 'normal');
+            doc.setTextColor(251, 191, 36);
+            doc.text(`Data da Ficha: ${brDate}   |   Meta Diaria: R$ 2,00   |   Meta Mensal: R$ 60,00`, 14, 20);
+
+            const children = [
+                { key: 'misael', name: 'MISAEL', x: 12, color: [37, 99, 235] },
+                { key: 'gabriel', name: 'GABRIEL', x: 108, color: [5, 150, 105] }
+            ];
+
+            children.forEach(child => {
+                const rec = getDayRecord(child.key, currentDate);
+                const tasks = TASKS_CONFIG[child.key];
+                const dayTotal = calculateDayTotalForChild(child.key, rec);
+                const monthTotal = calculateMonthTotal(child.key, yearMonth, true);
+                const x = child.x;
+                let curY = 35;
+
+                // Moldura do cartão do filho
+                doc.setDrawColor(203, 213, 225);
+                doc.setLineWidth(0.4);
+                doc.roundedRect(x, curY, 90, 195, 3, 3, 'S');
+
+                // Barra de título do filho
+                doc.setFillColor(...child.color);
+                doc.roundedRect(x, curY, 90, 11, 3, 3, 'F');
+                doc.setTextColor(255, 255, 255);
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(12);
+                doc.text(`★ ${child.name} ★`, x + 45, curY + 7.5, { align: 'center' });
+
+                curY += 18;
+                doc.setTextColor(51, 65, 85);
+                doc.setFontSize(9);
+                doc.setFont('helvetica', 'bold');
+                doc.text(`Situacao: ${rec.paid ? 'MES JA PAGO' : 'Acumulando para mesada'}`, x + 4, curY);
+
+                curY += 8;
+                doc.setFillColor(241, 245, 249);
+                doc.rect(x + 2, curY - 4, 86, 6, 'F');
+                doc.setTextColor(15, 23, 42);
+                doc.setFontSize(8.5);
+                doc.text('AFAZERES DO DIA', x + 4, curY);
+
+                curY += 7;
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(8.5);
+
+                tasks.forEach(t => {
+                    const done = rec.tasks[t.id];
+                    const onTime = rec.onTime && rec.onTime[t.id];
+                    let statusTxt = '[ - ] Nao marcado';
+                    doc.setTextColor(100, 116, 139);
+
+                    if (done === true) {
+                        if (onTime) {
+                            statusTxt = '[SIM] No horario (100%)';
+                            doc.setTextColor(22, 101, 52);
+                        } else {
+                            statusTxt = '[SIM] Enrolou (50%)';
+                            doc.setTextColor(180, 83, 9);
+                        }
+                    } else if (done === false) {
+                        statusTxt = '[NAO] R$ 0,00';
+                        doc.setTextColor(185, 28, 28);
+                    }
+
+                    doc.setFont('helvetica', 'bold');
+                    doc.setTextColor(30, 41, 59);
+                    doc.text(`• ${t.label}`, x + 4, curY);
+                    curY += 4.5;
+                    doc.setFont('helvetica', 'normal');
+                    if (done === true && onTime) doc.setTextColor(22, 101, 52);
+                    else if (done === true) doc.setTextColor(180, 83, 9);
+                    else if (done === false) doc.setTextColor(185, 28, 28);
+                    else doc.setTextColor(148, 163, 184);
+                    doc.text(`   ${statusTxt}`, x + 4, curY);
+                    curY += 6.5;
+                });
+
+                // Penalidades
+                curY += 2;
+                doc.setFillColor(254, 242, 242);
+                doc.rect(x + 2, curY - 4, 86, 6, 'F');
+                doc.setTextColor(153, 27, 27);
+                doc.setFont('helvetica', 'bold');
+                doc.text('PENALIDADES', x + 4, curY);
+
+                curY += 6;
+                doc.setFont('helvetica', 'normal');
+                doc.setTextColor(51, 65, 85);
+                doc.text(`• Teimosia/Desrespeito: ${rec.pen1 ? 'SIM (-R$ 5,00)' : 'NAO'}`, x + 4, curY);
+                curY += 5.5;
+                doc.text(`• Falou mentira: ${rec.pen2 ? 'SIM (-R$ 10,00)' : 'NAO'}`, x + 4, curY);
+
+                // Anotações
+                curY += 8;
+                doc.setFont('helvetica', 'bold');
+                doc.text('Anotacoes:', x + 4, curY);
+                curY += 4.5;
+                doc.setFont('helvetica', 'normal');
+                const noteText = rec.notes && rec.notes.trim() ? rec.notes.trim() : 'Sem observacoes.';
+                const splitNotes = doc.splitTextToSize(noteText, 82);
+                doc.text(splitNotes.slice(0, 3), x + 4, curY);
+
+                // Resumo Financeiro no rodapé do card
+                const boxY = 204;
+                doc.setFillColor(248, 250, 252);
+                doc.roundedRect(x + 3, boxY, 84, 22, 2, 2, 'F');
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(9.5);
+                doc.setTextColor(15, 23, 42);
+                doc.text(`Conquistado no dia: ${formatBRL(dayTotal)}`, x + 6, boxY + 8);
+                doc.setTextColor(...child.color);
+                doc.setFontSize(10.5);
+                doc.text(`Acumulado no mes: ${formatBRL(monthTotal)}`, x + 6, boxY + 16);
+            });
+
+            // Rodapé geral
+            doc.setFontSize(8);
+            doc.setTextColor(148, 163, 184);
+            doc.text('Documento de backup gerado automaticamente pelo aplicativo Mesada 2.0.', 105, 242, { align: 'center' });
+
+            doc.save(`Mesada_2.0_${y}-${m}-${d}.pdf`);
+            showToast('PDF gerado com sucesso!');
+        }
+    </script>
 </body>
 </html>
-
+```
